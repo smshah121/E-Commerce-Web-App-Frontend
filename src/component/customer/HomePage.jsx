@@ -8,6 +8,7 @@ import { Swiper, SwiperSlide } from "swiper/react";
 import { Autoplay, EffectFade, Pagination } from "swiper/modules";
 import { FaSearch } from "react-icons/fa";
 
+
 import "swiper/css";
 import "swiper/css/effect-fade";
 import "swiper/css/pagination";
@@ -24,6 +25,7 @@ import {
   Linkedin
 } from "lucide-react";
 import { toast } from "react-toastify";
+import ProductScene3D from "./ProductScene3D";
 const HomePage = () => {
   const [searchTerm, setSearchTerm] = useState("");
   const { data: products = [], isLoading } = useGetAllProductsQuery();
