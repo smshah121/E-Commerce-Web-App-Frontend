@@ -6,6 +6,8 @@ import { useGetAllProductsQuery } from "../../feature/product/productApi";
 import Navbar from "./Navbar";
 import { Swiper, SwiperSlide } from "swiper/react";
 import { Autoplay, EffectFade, Pagination } from "swiper/modules";
+import { FaSearch } from "react-icons/fa";
+
 import "swiper/css";
 import "swiper/css/effect-fade";
 import "swiper/css/pagination";
@@ -394,7 +396,9 @@ const HomePage = () => {
                 animate={{ opacity: 1 }} 
                 className="text-center py-20 bg-white rounded-2xl border border-gray-100 shadow-sm max-w-md mx-auto"
               >
-                <span className="text-4xl block mb-3">🔍</span>
+                <span className="text-4xl block mb-3">
+                  <FaSearch />
+                </span>
                 <h3 className="text-xl font-bold text-gray-900">No Match Found</h3>
                 <p className="text-gray-500 mt-1 px-4">We couldn't track items matching "{searchTerm}". Try checking your spelling context.</p>
               </motion.div>
