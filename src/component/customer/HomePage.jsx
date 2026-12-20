@@ -396,7 +396,7 @@ const HomePage = () => {
                 animate={{ opacity: 1 }} 
                 className="text-center py-20 bg-white rounded-2xl border border-gray-100 shadow-sm max-w-md mx-auto"
               >
-                <span className="text-4xl block mb-3">
+                <span className="text-4xl flex justify-center block mb-3">
                   <FaSearch />
                 </span>
                 <h3 className="text-xl font-bold text-gray-900">No Match Found</h3>
