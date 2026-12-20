@@ -268,109 +268,30 @@ const HomePage = () => {
       </motion.div>
 
       {/* Right Product Showcase */}
-      <motion.div
-        initial={{ opacity: 0, scale: 0.92 }}
-        animate={{ opacity: 1, scale: 1 }}
-        transition={{ duration: 0.8, delay: 0.2 }}
-        className="lg:col-span-6 w-full max-w-xl mx-auto"
-      >
-        <div className="relative">
+     <motion.div
+  initial={{ opacity: 0, scale: 0.92 }}
+  animate={{ opacity: 1, scale: 1 }}
+  transition={{ duration: 0.8, delay: 0.2 }}
+  className="lg:col-span-6 w-full max-w-xl mx-auto"
+>
+  <div className="relative">
+    {/* Glow */}
+    <div className="absolute -inset-6 bg-gradient-to-r from-blue-600/20 via-purple-600/10 to-white/5 blur-[60px] rounded-full" />
 
-          {/* Glow behind carousel */}
-          <div className="
-            absolute
-            -inset-6
-            bg-gradient-to-r
-            from-blue-600/20
-            via-purple-600/10
-            to-white/5
-            blur-[60px]
-            rounded-full
-          " />
+    {/* 3D container */}
+    <div className="relative p-2 rounded-3xl bg-white/[0.04] border border-white/10 backdrop-blur-xl shadow-[0_0_80px_rgba(255,255,255,0.06)]">
+      <div className="relative rounded-2xl overflow-hidden aspect-square sm:aspect-[4/3] lg:aspect-square bg-zinc-950 cursor-grab active:cursor-grabbing">
+        <ProductScene3D />
 
-          {/* Carousel container */}
-          <div className="
-            relative
-            p-2
-            rounded-3xl
-            bg-white/[0.04]
-            border border-white/10
-            backdrop-blur-xl
-            shadow-[0_0_80px_rgba(255,255,255,0.06)]
-          ">
-            <Swiper
-              modules={[Autoplay, Pagination, EffectFade]}
-              effect="fade"
-              spaceBetween={0}
-              slidesPerView={1}
-              loop={true}
-              autoplay={{
-                delay: 3500,
-                disableOnInteraction: false,
-              }}
-              pagination={{
-                clickable: true,
-                dynamicBullets: true,
-              }}
-              className="
-                rounded-2xl
-                overflow-hidden
-                aspect-square
-                sm:aspect-[4/3]
-                lg:aspect-square
-                bg-zinc-950
-              "
-            >
-              {[
-                "/magsafe belkin.jpg",
-                "/45W PowerBank.jpg",
-                "/adaptor.jpg",
-                "/Airpods max.jpg",
-                "/apple earphones.jpg",
-              ].map((src, index) => (
-                <SwiperSlide key={index} className="relative">
-                  <img
-                    src={src}
-                    alt="Featured Premium Tech Accessory"
-                    className="
-                      w-full h-full
-                      object-cover
-                      opacity-90
-                      transition-transform
-                      duration-700
-                      hover:scale-105
-                    "
-                  />
-
-                  {/* Image overlay */}
-                  <div className="
-                    absolute inset-0
-                    bg-gradient-to-t
-                    from-black/80
-                    via-black/10
-                    to-transparent
-                  " />
-
-                  {/* Slide label */}
-                  <div className="absolute bottom-6 left-6">
-                    <span className="
-                      px-3 py-1.5
-                      rounded-full
-                      bg-black/50
-                      border border-white/10
-                      backdrop-blur-md
-                      text-xs
-                      text-gray-300
-                    ">
-                      Premium Tech
-                    </span>
-                  </div>
-                </SwiperSlide>
-              ))}
-            </Swiper>
-          </div>
+        <div className="absolute bottom-6 left-6 pointer-events-none">
+          <span className="px-3 py-1.5 rounded-full bg-black/50 border border-white/10 backdrop-blur-md text-xs text-gray-300">
+            Drag to rotate
+          </span>
         </div>
-      </motion.div>
+      </div>
+    </div>
+  </div>
+</motion.div>
 
     </div>
   </div>
