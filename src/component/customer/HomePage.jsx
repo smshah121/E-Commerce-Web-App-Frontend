@@ -285,11 +285,7 @@ const HomePage = () => {
       <div className="relative rounded-2xl overflow-hidden aspect-square sm:aspect-[4/3] lg:aspect-square bg-zinc-950 cursor-grab active:cursor-grabbing">
         <ProductScene3D />
 
-        <div className="absolute bottom-6 left-6 pointer-events-none">
-          <span className="px-3 py-1.5 rounded-full bg-black/50 border border-white/10 backdrop-blur-md text-xs text-gray-300">
-            Drag to rotate
-          </span>
-        </div>
+        
       </div>
     </div>
   </div>
