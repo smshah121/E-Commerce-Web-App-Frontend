@@ -9,10 +9,7 @@ const StorePage = () => {
   const { sellerId } = useParams();
   const navigate = useNavigate();
   const { token, userId } = useSelector((state) => state.auth);
-  const storeApplication = storeProducts[0]?.seller?.sellerApplication;
 
-const storeLogo = storeApplication?.logo;
-const storeCoverImage = storeApplication?.coverImage;
   
   const isLoggedIn = Boolean(token);
 
@@ -41,6 +38,10 @@ const storeCoverImage = storeApplication?.coverImage;
     (product) =>
       String(product.seller?.id) === String(sellerId)
   );
+    const storeApplication = storeProducts[0]?.seller?.sellerApplication;
+
+const storeLogo = storeApplication?.logo;
+const storeCoverImage = storeApplication?.coverImage;
 
   // Get store information from the first product
   const storeName =
