@@ -83,7 +83,7 @@ const HomePage = () => {
 
 
    const uniqueStores = [
- ...new Map(
+  ...new Map(
     filteredProducts
       .filter(
         (product) =>
@@ -96,11 +96,12 @@ const HomePage = () => {
           storeName: product.seller.sellerApplication.storeName,
           storeDescription:
             product.seller.sellerApplication.storeDescription,
+          logo: product.seller.sellerApplication.logo,
+          coverImage: product.seller.sellerApplication.coverImage,
         },
       ])
   ).values(),
 ];
-
   const AnimatedSectionHeader = ({ title, subtitle }) => {
     const ref = React.useRef(null);
     const isInView = useInView(ref, { once: true, threshold: 0.1 });

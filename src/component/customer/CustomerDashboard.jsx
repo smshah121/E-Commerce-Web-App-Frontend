@@ -32,9 +32,9 @@ const CustomerDashboard = () => {
   
 
 
-   const uniqueStores = [
- ...new Map(
-    products
+const uniqueStores = [
+  ...new Map(
+    filteredProducts
       .filter(
         (product) =>
           product.seller?.sellerApplication?.storeName
@@ -46,6 +46,8 @@ const CustomerDashboard = () => {
           storeName: product.seller.sellerApplication.storeName,
           storeDescription:
             product.seller.sellerApplication.storeDescription,
+          logo: product.seller.sellerApplication.logo,
+          coverImage: product.seller.sellerApplication.coverImage,
         },
       ])
   ).values(),
