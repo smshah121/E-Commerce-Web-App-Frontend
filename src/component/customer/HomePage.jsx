@@ -465,11 +465,20 @@ const HomePage = () => {
     whileHover={{ y: -6 }}
     className="group cursor-pointer rounded-2xl border border-gray-200 bg-white p-6 transition-all duration-300 hover:border-gray-300 hover:shadow-[0_20px_50px_rgba(0,0,0,0.08)]"
   >
-    <div className="mb-5 flex h-14 w-14 items-center justify-center rounded-2xl bg-black text-white">
-      <span className="text-xl font-bold">
-        {store.storeName?.charAt(0)?.toUpperCase() || "P"}
-      </span>
-    </div>
+    <div className="mb-5 flex h-14 w-14 items-center justify-center overflow-hidden rounded-2xl border border-gray-200 bg-gray-50">
+  {store.logo ? (
+    <img
+      src={store.logo}
+      alt={`${store.storeName} logo`}
+      className="h-full w-full object-cover"
+      loading="lazy"
+    />
+  ) : (
+    <span className="text-xl font-bold text-gray-900">
+      {store.storeName?.charAt(0)?.toUpperCase() || "P"}
+    </span>
+  )}
+</div>
 
     <h3 className="text-xl font-bold tracking-tight text-gray-950">
       {store.storeName || "PriceTag"}

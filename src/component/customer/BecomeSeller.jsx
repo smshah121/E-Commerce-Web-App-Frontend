@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useCreateSellerApplicationMutation } from "../../feature/seller-application/sellerApplicationApi"; 
 import { Link } from "react-router-dom";
 import CustomerNavbar from "./NavbarCust";
@@ -13,6 +13,36 @@ const BecomeSeller = () => {
     phone: "",
     address: "",
   });
+
+  const [logoFile, setLogoFile] = useState(null);
+const [coverImageFile, setCoverImageFile] = useState(null);
+
+const [logoPreview, setLogoPreview] = useState("");
+const [coverPreview, setCoverPreview] = useState("");
+
+useEffect(() => {
+  if (!logoFile) {
+    setLogoPreview("");
+    return;
+  }
+
+  const url = URL.createObjectURL(logoFile);
+  setLogoPreview(url);
+
+  return () => URL.revokeObjectURL(url);
+}, [logoFile]);
+
+useEffect(() => {
+  if (!coverImageFile) {
+    setCoverPreview("");
+    return;
+  }
+
+  const url = URL.createObjectURL(coverImageFile);
+  setCoverPreview(url);
+
+  return () => URL.revokeObjectURL(url);
+}, [coverImageFile]);
 
   const [localErrors, setLocalErrors] = useState({});
 
@@ -58,15 +88,31 @@ const BecomeSeller = () => {
   };
 
   const handleSubmit = async (e) => {
-    e.preventDefault();
-    if (!validateForm()) return;
+  e.preventDefault();
 
-    try {
-      await createApplication(formData).unwrap();
-    } catch (err) {
-      console.error("Failed to submit application:", err);
-    }
-  };
+  if (!validateForm()) return;
+
+  const payload = new FormData();
+
+  payload.append("storeName", formData.storeName);
+  payload.append("storeDescription", formData.storeDescription);
+  payload.append("phone", formData.phone.trim());
+  payload.append("address", formData.address);
+
+  if (logoFile) {
+    payload.append("logo", logoFile);
+  }
+
+  if (coverImageFile) {
+    payload.append("coverImage", coverImageFile);
+  }
+
+  try {
+    await createApplication(payload).unwrap();
+  } catch (err) {
+    console.error("Failed to submit application:", err);
+  }
+};
 
   return (
     <div className="min-h-screen bg-neutral-50 text-neutral-900 antialiased">
@@ -239,6 +285,67 @@ const BecomeSeller = () => {
                   </span>
                 </div>
               </div>
+
+              <div className="space-y-4">
+
+  <div>
+    <h3 className="text-xs font-semibold uppercase tracking-wide text-neutral-700">
+      Store Branding
+    </h3>
+    <p className="mt-1 text-xs text-neutral-500">
+      Upload your store logo and cover image.
+    </p>
+  </div>
+
+  {/* Store Logo */}
+  <div className="space-y-2">
+    <label className="block text-xs font-semibold uppercase tracking-wide text-neutral-700">
+      Store Logo
+    </label>
+
+    <input
+      type="file"
+      accept="image/*"
+      onChange={(e) => setLogoFile(e.target.files?.[0] || null)}
+      className="block w-full text-sm text-neutral-600 file:mr-4 file:rounded-lg file:border-0 file:bg-neutral-900 file:px-4 file:py-2 file:text-xs file:font-semibold file:text-white hover:file:bg-neutral-700"
+    />
+
+    {logoPreview && (
+      <div className="mt-3">
+        <img
+          src={logoPreview}
+          alt="Store logo preview"
+          className="h-24 w-24 rounded-xl border border-neutral-200 object-cover"
+        />
+      </div>
+    )}
+  </div>
+
+  {/* Cover Image */}
+  <div className="space-y-2">
+    <label className="block text-xs font-semibold uppercase tracking-wide text-neutral-700">
+      Store Cover Image
+    </label>
+
+    <input
+      type="file"
+      accept="image/*"
+      onChange={(e) => setCoverImageFile(e.target.files?.[0] || null)}
+      className="block w-full text-sm text-neutral-600 file:mr-4 file:rounded-lg file:border-0 file:bg-neutral-900 file:px-4 file:py-2 file:text-xs file:font-semibold file:text-white hover:file:bg-neutral-700"
+    />
+
+    {coverPreview && (
+      <div className="mt-3">
+        <img
+          src={coverPreview}
+          alt="Store cover preview"
+          className="h-40 w-full rounded-xl border border-neutral-200 object-cover"
+        />
+      </div>
+    )}
+  </div>
+
+</div>
 
               {/* Submission Button */}
               <button

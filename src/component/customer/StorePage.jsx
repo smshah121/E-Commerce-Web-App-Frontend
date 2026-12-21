@@ -9,6 +9,10 @@ const StorePage = () => {
   const { sellerId } = useParams();
   const navigate = useNavigate();
   const { token, userId } = useSelector((state) => state.auth);
+  const storeApplication = storeProducts[0]?.seller?.sellerApplication;
+
+const storeLogo = storeApplication?.logo;
+const storeCoverImage = storeApplication?.coverImage;
   
   const isLoggedIn = Boolean(token);
 
@@ -53,7 +57,18 @@ const StorePage = () => {
       {/* =========================
           STORE HERO
       ========================== */}
-      <section className="relative overflow-hidden bg-black text-white">
+      <section
+  className="relative overflow-hidden bg-black text-white"
+  style={
+    storeCoverImage
+      ? {
+          backgroundImage: `linear-gradient(rgba(0,0,0,0.65), rgba(0,0,0,0.75)), url("${storeCoverImage}")`,
+          backgroundSize: "cover",
+          backgroundPosition: "center",
+        }
+      : undefined
+  }
+>
 
         {/* Background Glow */}
         <div className="pointer-events-none absolute -left-40 top-0 h-96 w-96 rounded-full bg-blue-600/20 blur-[140px]" />
@@ -100,6 +115,15 @@ const StorePage = () => {
                 Marketplace Store
               </span>
             </motion.div>
+            <div className="mb-5 flex items-center gap-4">
+  {storeLogo && (
+    <img
+      src={storeLogo}
+      alt={`${storeName} logo`}
+      className="h-16 w-16 rounded-xl border border-white/20 bg-white object-cover"
+    />
+  )}
+  </div>
 
             {/* Store Name */}
             <motion.h1

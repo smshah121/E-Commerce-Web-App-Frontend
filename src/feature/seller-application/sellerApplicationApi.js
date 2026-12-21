@@ -21,10 +21,10 @@ export const sellerApplicationApi = createApi({
   endpoints: (builder) => ({
     // Customer submits seller application
     createSellerApplication: builder.mutation({
-      query: (body) => ({
+      query: (formData) => ({
         url: "seller-applications",
         method: "POST",
-        body,
+        body: formData,
       }),
       invalidatesTags: ["SellerApplication"],
     }),
