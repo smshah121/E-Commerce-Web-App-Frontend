@@ -241,6 +241,55 @@ const AdminDashboard = () => {
                       </span>
                     </div>
 
+
+{/* Store Branding Images */}
+<div className="mb-5 space-y-3">
+
+  {/* Cover Image */}
+  <div className="relative h-36 w-full overflow-hidden rounded-xl border border-neutral-200 bg-neutral-100">
+    {app.coverImage ? (
+      <img
+        src={app.coverImage}
+        alt={`${app.storeName} cover`}
+        className="h-full w-full object-cover"
+        loading="lazy"
+      />
+    ) : (
+      <div className="flex h-full items-center justify-center text-xs text-neutral-400">
+        No Cover Image
+      </div>
+    )}
+
+    {/* Store Logo */}
+    <div className="absolute -bottom-0 left-4 translate-y-1/3">
+      <div className="h-16 w-16 overflow-hidden rounded-xl border-4 border-white bg-white shadow-sm">
+        {app.logo ? (
+          <img
+            src={app.logo}
+            alt={`${app.storeName} logo`}
+            className="h-full w-full object-cover"
+          />
+        ) : (
+          <div className="flex h-full items-center justify-center bg-neutral-900 text-xl font-bold text-white">
+            {app.storeName?.charAt(0)?.toUpperCase() || "P"}
+          </div>
+        )}
+      </div>
+    </div>
+  </div>
+
+  <div className="pt-5">
+    <p className="text-[11px] font-semibold uppercase tracking-wider text-neutral-400">
+      Store Branding
+    </p>
+    <p className="text-xs text-neutral-600">
+      Logo and cover image submitted by the applicant.
+    </p>
+  </div>
+
+</div>
+
+
                     <div className="space-y-2 mb-4 text-xs text-neutral-600 bg-neutral-50 p-3 rounded-xl border border-neutral-200/60 font-light">
                       <div className="flex items-center space-x-2">
                         <FaPhoneAlt className="w-3 h-3 text-neutral-400" />
