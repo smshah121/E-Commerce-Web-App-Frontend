@@ -31,7 +31,7 @@ const MyProfile = () => {
 
   const sellerApplication = user?.sellerApplication;
 
-  const businessType = sellerApplication?.businessType;
+  const businessType = user?.businessType;
 
   const getDashboardPath = () => {
     if (user?.role === "admin") return "/admin-dashboard";

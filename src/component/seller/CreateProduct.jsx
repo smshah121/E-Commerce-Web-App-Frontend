@@ -10,7 +10,7 @@ const CreateProductForm = () => {
   const { data: user, isLoading: userLoading } =
     useGetCurrentUserQuery();
 
-  const businessType = user?.sellerApplication?.businessType;
+  const businessType = user?.businessType;
 
   // Only brands and wholesalers can sell wholesale products
   const canSellWholesale =
