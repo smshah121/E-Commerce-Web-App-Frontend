@@ -1,100 +1,420 @@
-import React, { useState } from 'react';
-import { motion } from 'framer-motion';
-import { useCreateProductMutation } from '../../feature/product/productApi';
+import React, { useState } from "react";
+import { motion, AnimatePresence } from "framer-motion";
+import { useCreateProductMutation } from "../../feature/product/productApi";
+import { useGetCurrentUserQuery } from "../../feature/user/userApi";
 import { toast } from "react-toastify";
 
 const CreateProductForm = () => {
-  const [createProduct] = useCreateProductMutation();
-  const [formData, setFormData] = useState({
-    name: '',
-    price: '',
-    description: '',
-  });
+  const [createProduct, { isLoading }] = useCreateProductMutation();
 
-  const handleChange = (e) =>
-    setFormData({ ...formData, [e.target.name]: e.target.value });
+  const { data: user, isLoading: userLoading } =
+    useGetCurrentUserQuery();
+
+  const businessType = user?.sellerApplication?.businessType;
+
+  // Only brands and wholesalers can sell wholesale products
+  const canSellWholesale =
+    businessType === "brand" ||
+    businessType === "wholesaler";
+
+  const initialFormData = {
+    name: "",
+    price: "",
+    description: "",
+    isWholesaleAvailable: false,
+    wholesalePrice: "",
+    minimumOrderQuantity: 50,
+  };
+
+  const [formData, setFormData] = useState(initialFormData);
+
+  const wholesaleEnabled =
+    canSellWholesale && formData.isWholesaleAvailable;
+
+  const handleChange = (e) => {
+    const { name, value, type, checked } = e.target;
+
+    setFormData((prev) => ({
+      ...prev,
+      [name]: type === "checkbox" ? checked : value,
+    }));
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+
+    const price = Number(formData.price);
+    const wholesalePrice = Number(formData.wholesalePrice);
+    const minimumOrderQuantity = Number(
+      formData.minimumOrderQuantity
+    );
+
+    // Retail price validation
+    if (!Number.isFinite(price) || price <= 0) {
+      toast.error("Please enter a valid retail price");
+      return;
+    }
+
+    // Wholesale validations
+    if (wholesaleEnabled) {
+      if (
+        !Number.isFinite(wholesalePrice) ||
+        wholesalePrice <= 0
+      ) {
+        toast.error("Please enter a valid wholesale price");
+        return;
+      }
+
+      if (wholesalePrice >= price) {
+        toast.error(
+          "Wholesale price must be less than retail price"
+        );
+        return;
+      }
+
+      if (
+        !Number.isSafeInteger(minimumOrderQuantity) ||
+        minimumOrderQuantity < 2
+      ) {
+        toast.error(
+          "Minimum wholesale order quantity must be at least 2"
+        );
+        return;
+      }
+    }
+
+    // Product payload
+    const payload = {
+      name: formData.name.trim(),
+      price,
+      description: formData.description.trim(),
+      isWholesaleAvailable: wholesaleEnabled,
+    };
+
+    // Only send wholesale fields when enabled
+    if (wholesaleEnabled) {
+      payload.wholesalePrice = wholesalePrice;
+      payload.minimumOrderQuantity = minimumOrderQuantity;
+    }
+
     try {
-      await createProduct(formData).unwrap();
-      toast.success('Product Created');
-      setFormData({ name: '', price: '', description: '' });
+      await createProduct(payload).unwrap();
+
+      toast.success("Product Created Successfully");
+
+      setFormData(initialFormData);
     } catch (err) {
       console.error(err);
+
+      const message = err?.data?.message;
+
+      toast.error(
+        Array.isArray(message)
+          ? message.join(", ")
+          : message || "Failed to create product"
+      );
     }
   };
 
+  const inputClass =
+    "w-full p-3.5 text-sm text-neutral-900 bg-white border border-neutral-300 rounded-xl outline-none focus:border-black focus:ring-1 focus:ring-black transition-all duration-200";
+
+  const labelClass =
+    "text-xs font-semibold text-neutral-700 tracking-wide uppercase";
+
   return (
-  <motion.form 
-    onSubmit={handleSubmit}
-    initial={{ opacity: 0, y: 15 }}
-    animate={{ opacity: 1, y: 0 }}
-    transition={{ duration: 0.4 }}
-    className="space-y-5"
-  >
-    <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-      <motion.div className="space-y-1.5">
-        <label className="text-xs font-semibold text-neutral-700 tracking-wide uppercase">Product Name</label>
-        <input
-          type="text"
-          name="name"
-          placeholder="e.g. Wireless Noise-Canceling Headphones"
-          value={formData.name}
-          onChange={handleChange}
-          className="w-full p-3.5 text-sm text-neutral-900 bg-white border border-neutral-300 rounded-xl outline-none focus:border-black focus:ring-1 focus:ring-black transition-all duration-200"
-          required
-        />
-      </motion.div>
-      
-      <motion.div className="space-y-1.5">
-        <label className="text-xs font-semibold text-neutral-700 tracking-wide uppercase">Price</label>
-        <input
-          type="number"
-          name="price"
-          placeholder="0.00"
-          value={formData.price}
-          onChange={handleChange}
-          step="0.01"
-          min="0"
-          className="w-full p-3.5 text-sm text-neutral-900 bg-white border border-neutral-300 rounded-xl outline-none focus:border-black focus:ring-1 focus:ring-black transition-all duration-200"
-          required
-        />
-      </motion.div>
-    </div>
-    
-    <motion.div className="space-y-1.5">
-      <label className="text-xs font-semibold text-neutral-700 tracking-wide uppercase">Description</label>
-      <textarea
-        name="description"
-        placeholder="Provide key features, specs, and details about the item..."
-        value={formData.description}
-        onChange={handleChange}
-        rows="4"
-        className="w-full p-3.5 text-sm text-neutral-900 bg-white border border-neutral-300 rounded-xl outline-none focus:border-black focus:ring-1 focus:ring-black transition-all duration-200 resize-none font-light leading-relaxed"
-        required
-      />
-    </motion.div>
-    
-    <motion.button 
-      type="submit"
-      whileHover={{ scale: 1.01 }}
-      whileTap={{ scale: 0.98 }}
-      className="w-full bg-black hover:bg-neutral-800 text-white py-3.5 px-6 rounded-xl font-medium text-sm tracking-wide transition-all duration-300 shadow-md hover:shadow-lg flex items-center justify-center border border-black"
+    <motion.form
+      onSubmit={handleSubmit}
+      initial={{ opacity: 0, y: 15 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.4 }}
+      className="space-y-6"
     >
-      <span className="flex items-center justify-center">
-        <svg 
-          className="w-4 h-4 mr-2" 
-          fill="none" 
-          stroke="currentColor" 
-          viewBox="0 0 24 24"
+      {/* Product Information */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+
+        {/* Product Name */}
+        <motion.div className="space-y-1.5">
+          <label htmlFor="name" className={labelClass}>
+            Product Name
+          </label>
+
+          <input
+            id="name"
+            type="text"
+            name="name"
+            placeholder="e.g. Wireless Headphones"
+            value={formData.name}
+            onChange={handleChange}
+            className={inputClass}
+            required
+          />
+        </motion.div>
+
+        {/* Retail Price */}
+        <motion.div className="space-y-1.5">
+          <label htmlFor="price" className={labelClass}>
+            Retail Price
+          </label>
+
+          <div className="relative">
+            <span className="absolute left-4 top-1/2 -translate-y-1/2 text-sm font-medium text-neutral-500">
+              Rs.
+            </span>
+
+            <input
+              id="price"
+              type="number"
+              name="price"
+              placeholder="0.00"
+              value={formData.price}
+              onChange={handleChange}
+              step="0.01"
+              min="0.01"
+              className={`${inputClass} pl-12`}
+              required
+            />
+          </div>
+        </motion.div>
+      </div>
+
+      {/* Product Description */}
+      <motion.div className="space-y-1.5">
+        <label htmlFor="description" className={labelClass}>
+          Description
+        </label>
+
+        <textarea
+          id="description"
+          name="description"
+          placeholder="Provide key features, specifications and details about the product..."
+          value={formData.description}
+          onChange={handleChange}
+          rows={4}
+          className={`${inputClass} resize-none leading-relaxed`}
+          required
+        />
+      </motion.div>
+
+      {/* =========================
+          WHOLESALE CONFIGURATION
+      ========================== */}
+
+      {canSellWholesale && (
+        <motion.div
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="overflow-hidden rounded-2xl border border-neutral-200 bg-neutral-50"
         >
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
-        </svg>
-        Create Product Listing
-      </span>
-    </motion.button>
-  </motion.form>
+          {/* Wholesale Toggle */}
+          <div className="flex items-center justify-between gap-5 p-5 sm:p-6">
+
+            <div>
+              <h3 className="text-base font-bold tracking-tight text-neutral-950">
+                Wholesale Availability
+              </h3>
+
+              <p className="mt-1 text-xs leading-relaxed text-neutral-500 sm:text-sm">
+                Enable bulk purchasing at a discounted price
+                for eligible businesses.
+              </p>
+            </div>
+
+            {/* Toggle Switch */}
+            <label className="relative inline-flex shrink-0 cursor-pointer items-center">
+
+              <input
+                type="checkbox"
+                name="isWholesaleAvailable"
+                checked={wholesaleEnabled}
+                onChange={handleChange}
+                aria-label="Wholesale availability"
+                role="switch"
+                className="peer sr-only"
+              />
+
+              <div
+                className="h-7 w-12 rounded-full bg-neutral-300
+                  transition-colors duration-300
+                  peer-checked:bg-black
+                  after:absolute after:left-1 after:top-1
+                  after:h-5 after:w-5 after:rounded-full
+                  after:bg-white after:shadow-sm
+                  after:transition-transform after:duration-300
+                  after:content-['']
+                  peer-checked:after:translate-x-5
+                  peer-focus-visible:ring-2
+                  peer-focus-visible:ring-neutral-500
+                  peer-focus-visible:ring-offset-2"
+              />
+            </label>
+          </div>
+
+          {/* Wholesale Inputs */}
+          <AnimatePresence>
+            {wholesaleEnabled && (
+              <motion.div
+                initial={{ height: 0, opacity: 0 }}
+                animate={{ height: "auto", opacity: 1 }}
+                exit={{ height: 0, opacity: 0 }}
+                transition={{ duration: 0.25 }}
+                className="overflow-hidden"
+              >
+                <div className="space-y-5 border-t border-neutral-200 p-5 sm:p-6">
+
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+
+                    {/* Wholesale Price */}
+                    <div className="space-y-2">
+                      <label
+                        htmlFor="wholesalePrice"
+                        className={labelClass}
+                      >
+                        Wholesale Price
+                      </label>
+
+                      <div className="relative">
+                        <span className="absolute left-4 top-1/2 -translate-y-1/2 text-sm font-medium text-neutral-500">
+                          Rs.
+                        </span>
+
+                        <input
+                          id="wholesalePrice"
+                          type="number"
+                          name="wholesalePrice"
+                          value={formData.wholesalePrice}
+                          onChange={handleChange}
+                          placeholder="0.00"
+                          min="0.01"
+                          step="0.01"
+                          className={`${inputClass} pl-12`}
+                          required={wholesaleEnabled}
+                        />
+                      </div>
+
+                      <p className="text-xs text-neutral-500">
+                        Price per unit for bulk purchases.
+                      </p>
+                    </div>
+
+                    {/* Minimum Order Quantity */}
+                    <div className="space-y-2">
+                      <label
+                        htmlFor="minimumOrderQuantity"
+                        className={labelClass}
+                      >
+                        Minimum Order Quantity
+                      </label>
+
+                      <div className="relative">
+                        <input
+                          id="minimumOrderQuantity"
+                          type="number"
+                          name="minimumOrderQuantity"
+                          value={formData.minimumOrderQuantity}
+                          onChange={handleChange}
+                          placeholder="50"
+                          min="2"
+                          step="1"
+                          className={`${inputClass} pr-16`}
+                          required={wholesaleEnabled}
+                        />
+
+                        <span className="absolute right-4 top-1/2 -translate-y-1/2 text-xs font-medium text-neutral-500">
+                          Units
+                        </span>
+                      </div>
+
+                      <p className="text-xs text-neutral-500">
+                        Minimum units required for a wholesale order.
+                      </p>
+                    </div>
+                  </div>
+
+                  {/* Wholesale Buyer Information */}
+                  <div className="rounded-xl border border-neutral-200 bg-white px-4 py-3">
+
+                    <p className="text-xs font-semibold uppercase tracking-wider text-neutral-500">
+                      Eligible Wholesale Buyers
+                    </p>
+
+                    <p className="mt-1.5 text-sm font-semibold text-neutral-900">
+                      {businessType === "brand"
+                        ? "Wholesalers"
+                        : "Retailers"}
+                    </p>
+
+                    <p className="mt-1 text-xs leading-relaxed text-neutral-500">
+                      {businessType === "brand"
+                        ? "Approved wholesalers can purchase this product in bulk."
+                        : "Approved retailers can purchase this product in bulk."}
+                    </p>
+                  </div>
+
+                  {/* Discount Preview */}
+                  {Number(formData.wholesalePrice) > 0 &&
+                    Number(formData.wholesalePrice) <
+                      Number(formData.price) && (
+                      <div className="flex items-center justify-between rounded-xl border border-green-200 bg-green-50 px-4 py-3">
+
+                        <span className="text-sm font-medium text-green-800">
+                          Wholesale Discount
+                        </span>
+
+                        <span className="text-sm font-bold text-green-700">
+                          {(
+                            ((Number(formData.price) -
+                              Number(formData.wholesalePrice)) /
+                              Number(formData.price)) *
+                            100
+                          ).toFixed(1)}
+                          % OFF
+                        </span>
+                      </div>
+                    )}
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </motion.div>
+      )}
+
+      {/* Submit Button */}
+      <motion.button
+        type="submit"
+        disabled={isLoading || userLoading}
+        whileHover={{ scale: 1.01 }}
+        whileTap={{ scale: 0.98 }}
+        className="w-full bg-black hover:bg-neutral-800
+          text-white py-3.5 px-6 rounded-xl font-medium
+          text-sm tracking-wide transition-all duration-300
+          shadow-md hover:shadow-lg flex items-center
+          justify-center border border-black
+          disabled:opacity-50 disabled:cursor-not-allowed"
+      >
+        {isLoading ? (
+          <span>Creating Product...</span>
+        ) : (
+          <span className="flex items-center justify-center">
+            <svg
+              className="w-4 h-4 mr-2"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth={2}
+                d="M12 6v6m0 0v6m0-6h6m-6 0H6"
+              />
+            </svg>
+
+            Create Product Listing
+          </span>
+        )}
+      </motion.button>
+    </motion.form>
   );
 };
 
