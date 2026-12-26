@@ -21,6 +21,7 @@ const CreateProductForm = () => {
     name: "",
     price: "",
     description: "",
+    stock: "",
     isWholesaleAvailable: false,
     wholesalePrice: "",
     minimumOrderQuantity: 50,
@@ -44,6 +45,7 @@ const CreateProductForm = () => {
     e.preventDefault();
 
     const price = Number(formData.price);
+    const stock = Number(formData.stock);
     const wholesalePrice = Number(formData.wholesalePrice);
     const minimumOrderQuantity = Number(
       formData.minimumOrderQuantity
@@ -52,6 +54,18 @@ const CreateProductForm = () => {
     // Retail price validation
     if (!Number.isFinite(price) || price <= 0) {
       toast.error("Please enter a valid retail price");
+      return;
+    }
+
+    // Stock validation
+    if (
+      formData.stock.trim() === "" ||
+      !Number.isSafeInteger(stock) ||
+      stock < 0
+    ) {
+      toast.error(
+        "Stock must be a valid non-negative whole number"
+      );
       return;
     }
 
@@ -88,6 +102,7 @@ const CreateProductForm = () => {
       name: formData.name.trim(),
       price,
       description: formData.description.trim(),
+      stock,
       isWholesaleAvailable: wholesaleEnabled,
     };
 
@@ -130,11 +145,15 @@ const CreateProductForm = () => {
       transition={{ duration: 0.4 }}
       className="space-y-6"
     >
-      {/* Product Information */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+      {/* =========================
+          PRODUCT INFORMATION
+      ========================== */}
+
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
 
         {/* Product Name */}
         <motion.div className="space-y-1.5">
+
           <label htmlFor="name" className={labelClass}>
             Product Name
           </label>
@@ -149,15 +168,18 @@ const CreateProductForm = () => {
             className={inputClass}
             required
           />
+
         </motion.div>
 
         {/* Retail Price */}
         <motion.div className="space-y-1.5">
+
           <label htmlFor="price" className={labelClass}>
             Retail Price
           </label>
 
           <div className="relative">
+
             <span className="absolute left-4 top-1/2 -translate-y-1/2 text-sm font-medium text-neutral-500">
               Rs.
             </span>
@@ -174,12 +196,48 @@ const CreateProductForm = () => {
               className={`${inputClass} pl-12`}
               required
             />
+
           </div>
+        </motion.div>
+
+        {/* Stock Quantity — All Sellers */}
+        <motion.div className="space-y-1.5">
+
+          <label htmlFor="stock" className={labelClass}>
+            Stock Quantity
+          </label>
+
+          <div className="relative">
+
+            <input
+              id="stock"
+              type="number"
+              name="stock"
+              placeholder="e.g. 500"
+              value={formData.stock}
+              onChange={handleChange}
+              min="0"
+              step="1"
+              className={`${inputClass} pr-16`}
+              required
+            />
+
+            <span className="absolute right-4 top-1/2 -translate-y-1/2 text-xs font-medium text-neutral-500 pointer-events-none">
+              Units
+            </span>
+
+          </div>
+
+          <p className="text-xs text-neutral-500">
+            Total available product inventory.
+          </p>
+
         </motion.div>
       </div>
 
       {/* Product Description */}
       <motion.div className="space-y-1.5">
+
         <label htmlFor="description" className={labelClass}>
           Description
         </label>
@@ -194,6 +252,7 @@ const CreateProductForm = () => {
           className={`${inputClass} resize-none leading-relaxed`}
           required
         />
+
       </motion.div>
 
       {/* =========================
@@ -206,10 +265,12 @@ const CreateProductForm = () => {
           animate={{ opacity: 1, y: 0 }}
           className="overflow-hidden rounded-2xl border border-neutral-200 bg-neutral-50"
         >
+
           {/* Wholesale Toggle */}
           <div className="flex items-center justify-between gap-5 p-5 sm:p-6">
 
             <div>
+
               <h3 className="text-base font-bold tracking-tight text-neutral-950">
                 Wholesale Availability
               </h3>
@@ -218,6 +279,7 @@ const CreateProductForm = () => {
                 Enable bulk purchasing at a discounted price
                 for eligible businesses.
               </p>
+
             </div>
 
             {/* Toggle Switch */}
@@ -247,6 +309,7 @@ const CreateProductForm = () => {
                   peer-focus-visible:ring-neutral-500
                   peer-focus-visible:ring-offset-2"
               />
+
             </label>
           </div>
 
@@ -260,12 +323,14 @@ const CreateProductForm = () => {
                 transition={{ duration: 0.25 }}
                 className="overflow-hidden"
               >
+
                 <div className="space-y-5 border-t border-neutral-200 p-5 sm:p-6">
 
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
 
                     {/* Wholesale Price */}
                     <div className="space-y-2">
+
                       <label
                         htmlFor="wholesalePrice"
                         className={labelClass}
@@ -274,6 +339,7 @@ const CreateProductForm = () => {
                       </label>
 
                       <div className="relative">
+
                         <span className="absolute left-4 top-1/2 -translate-y-1/2 text-sm font-medium text-neutral-500">
                           Rs.
                         </span>
@@ -290,15 +356,18 @@ const CreateProductForm = () => {
                           className={`${inputClass} pl-12`}
                           required={wholesaleEnabled}
                         />
+
                       </div>
 
                       <p className="text-xs text-neutral-500">
                         Price per unit for bulk purchases.
                       </p>
+
                     </div>
 
                     {/* Minimum Order Quantity */}
                     <div className="space-y-2">
+
                       <label
                         htmlFor="minimumOrderQuantity"
                         className={labelClass}
@@ -307,6 +376,7 @@ const CreateProductForm = () => {
                       </label>
 
                       <div className="relative">
+
                         <input
                           id="minimumOrderQuantity"
                           type="number"
@@ -320,14 +390,16 @@ const CreateProductForm = () => {
                           required={wholesaleEnabled}
                         />
 
-                        <span className="absolute right-4 top-1/2 -translate-y-1/2 text-xs font-medium text-neutral-500">
+                        <span className="absolute right-4 top-1/2 -translate-y-1/2 text-xs font-medium text-neutral-500 pointer-events-none">
                           Units
                         </span>
+
                       </div>
 
                       <p className="text-xs text-neutral-500">
                         Minimum units required for a wholesale order.
                       </p>
+
                     </div>
                   </div>
 
@@ -349,12 +421,14 @@ const CreateProductForm = () => {
                         ? "Approved wholesalers can purchase this product in bulk."
                         : "Approved retailers can purchase this product in bulk."}
                     </p>
+
                   </div>
 
                   {/* Discount Preview */}
                   {Number(formData.wholesalePrice) > 0 &&
                     Number(formData.wholesalePrice) <
                       Number(formData.price) && (
+
                       <div className="flex items-center justify-between rounded-xl border border-green-200 bg-green-50 px-4 py-3">
 
                         <span className="text-sm font-medium text-green-800">
@@ -370,8 +444,10 @@ const CreateProductForm = () => {
                           ).toFixed(1)}
                           % OFF
                         </span>
+
                       </div>
                     )}
+
                 </div>
               </motion.div>
             )}
@@ -379,7 +455,10 @@ const CreateProductForm = () => {
         </motion.div>
       )}
 
-      {/* Submit Button */}
+      {/* =========================
+          SUBMIT BUTTON
+      ========================== */}
+
       <motion.button
         type="submit"
         disabled={isLoading || userLoading}
@@ -396,6 +475,7 @@ const CreateProductForm = () => {
           <span>Creating Product...</span>
         ) : (
           <span className="flex items-center justify-center">
+
             <svg
               className="w-4 h-4 mr-2"
               fill="none"
@@ -411,6 +491,7 @@ const CreateProductForm = () => {
             </svg>
 
             Create Product Listing
+
           </span>
         )}
       </motion.button>
