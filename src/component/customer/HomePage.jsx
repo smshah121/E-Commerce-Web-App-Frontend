@@ -557,17 +557,11 @@ const HomePage = () => {
           </div>
 
           {/* Store Grid */}
-          <motion.div
-            variants={containerVariants}
-            initial="hidden"
-            whileInView="visible"
-            viewport={{ once: true, amount: 0.1 }}
-            className="grid grid-cols-1 items-stretch gap-7 sm:grid-cols-2 lg:grid-cols-3"
-          >
+          <div className="grid grid-cols-1 items-stretch gap-7 sm:grid-cols-2 lg:grid-cols-3">
+
             {uniqueStores.map((store) => (
               <motion.div
                 key={store.id}
-                variants={cardVariants}
                 whileHover={{ y: -6 }}
                 transition={{ duration: 0.25 }}
                 className="group flex h-full min-h-[310px] flex-col overflow-hidden rounded-2xl border border-gray-200 bg-white transition-all duration-300 hover:border-gray-300 hover:shadow-[0_20px_50px_rgba(0,0,0,0.08)]"
@@ -652,7 +646,8 @@ const HomePage = () => {
 
               </motion.div>
             ))}
-          </motion.div>
+
+          </div>
 
         </div>
       </section>
@@ -1013,8 +1008,8 @@ const HomePage = () => {
               </a>
 
             </div>
-          </div>
 
+          </div>
         </div>
       </footer>
 
