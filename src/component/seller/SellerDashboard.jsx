@@ -1,447 +1,961 @@
-import React, { useEffect } from "react";
-import { motion, useScroll, useTransform, useInView } from "framer-motion";
-import AddProductImage from "./AddProductImage";
+import React, { useState } from "react";
+import {
+  Boxes,
+  ChevronDown,
+  ClipboardList,
+  ImageOff,
+  Package,
+  Plus,
+  RefreshCw,
+  Search,
+  Store,
+  X,
+} from "lucide-react";
+
+import { useGetMyProductsQuery } from "../../feature/product/productApi";
+import { useGetCurrentUserQuery } from "../../feature/user/userApi";
+
+import WelcomeBanner from "./WelcomeBanner";
+import CreateProductForm from "./CreateProduct";
 import UpdateProductForm from "./UpdateProductForm";
+import AddProductImage from "./AddProductImage";
 import DeleteImageButton from "./DeleteImageButton";
 import DeleteProductButton from "./DeleteProductButton";
-import { useNavigate } from "react-router-dom";
-import CreateProductForm from "./CreateProduct";
-import WelcomeBanner from "./WelcomeBanner";
 import ProductBuyersList from "./ProductBuyersList";
-import { toast } from "react-toastify";
-
-import { useGetAllOrdersQuery } from "../../feature/order/orderApi";
 import OrderListForAdmin from "./OrderListForAdmin";
-import { useGetMyProductsQuery } from "../../feature/product/productApi";
 
-// Minimalist Animation Variants (No colorful purple or dramatic glows)
-const containerVariants = {
-  hidden: { opacity: 0 },
-  visible: {
-    opacity: 1,
-    transition: {
-      delayChildren: 0.1,
-      staggerChildren: 0.1,
-    },
-  },
-};
+// =========================
+// HELPERS
+// =========================
 
-const itemVariants = {
-  hidden: { y: 15, opacity: 0 },
-  visible: {
-    y: 0,
-    opacity: 1,
-    transition: {
-      type: "spring",
-      stiffness: 120,
-      damping: 14,
-    },
-  },
-};
+const money = new Intl.NumberFormat("en-PK", {
+  maximumFractionDigits: 2,
+});
 
-const cardVariants = {
-  hidden: {
-    opacity: 0,
-    y: 20,
-  },
-  visible: {
-    opacity: 1,
-    y: 0,
-    transition: {
-      duration: 0.4,
-      ease: "easeOut",
-    },
-  },
-  hover: {
-    y: -4,
-    transition: {
-      duration: 0.2,
-      ease: "easeInOut",
-    },
-  },
-};
+const price = (n) =>
+  n == null || n === "" || !Number.isFinite(Number(n))
+    ? "—"
+    : "Rs. " + money.format(Number(n));
 
-const SellerDashboard = () => {
+const panel =
+  "rounded-2xl border border-neutral-200 bg-white shadow-sm";
+
+const outline =
+  "inline-flex items-center justify-center gap-2 rounded-xl border border-neutral-200 bg-white px-4 py-2.5 text-sm font-semibold transition hover:border-neutral-400 disabled:opacity-50";
+
+const columns =
+  "grid items-center gap-3 lg:grid-cols-[minmax(0,2fr)_1fr_1fr_1fr_112px]";
+
+function stockOf(product) {
+  const value = product.stock;
+
+  return value != null &&
+    value !== "" &&
+    Number.isSafeInteger(Number(value)) &&
+    Number(value) >= 0
+    ? Number(value)
+    : null;
+}
+
+// Product search and filtering
+function matches(product, search, filter) {
+  const stock = stockOf(product);
+
+  const text = [
+    product.name,
+    product.title,
+    product.id,
+    "#" + product.id,
+  ]
+    .join(" ")
+    .toLowerCase();
+
+  if (!text.includes(search.trim().toLowerCase())) {
+    return false;
+  }
+
+  switch (filter) {
+    case "available":
+      return stock > 0;
+
+    case "empty":
+      return stock === 0;
+
+    case "missing":
+      return stock === null;
+
+    case "wholesale":
+      return product.isWholesaleAvailable === true;
+
+    default:
+      return true;
+  }
+}
+
+// =========================
+// PRODUCT IMAGE
+// =========================
+
+function Photo({ src, alt }) {
+  const [failed, setFailed] = useState(null);
+
+  return src && src !== failed ? (
+    <img
+      src={src}
+      alt={alt}
+      loading="lazy"
+      onError={() => setFailed(src)}
+      className="h-full w-full object-contain"
+    />
+  ) : (
+    <ImageOff
+      size={19}
+      className="text-neutral-400"
+      aria-label="Image unavailable"
+    />
+  );
+}
+
+// =========================
+// PRODUCT INVENTORY ROW
+// =========================
+
+function ProductRow({ product, visible }) {
+  const [open, setOpen] = useState(false);
+  const [visited, setVisited] = useState(false);
+
+  const name =
+    product.name || product.title || "Untitled product";
+
+  const images = product.images || [];
+
+  const stock = stockOf(product);
+
+  const wholesale =
+    product.isWholesaleAvailable === true;
+
+  const region = "product-panel-" + product.id;
+
+  return (
+    <article
+      hidden={!visible}
+      className="border-t border-neutral-100"
+    >
+      {/* Product Overview */}
+      <div
+        className={
+          columns +
+          " grid-cols-3 px-4 py-5 sm:px-6 " +
+          (open ? "bg-neutral-50" : "")
+        }
+      >
+        {/* Product Identity */}
+        <div className="col-span-3 flex min-w-0 items-center gap-3 lg:col-span-1">
+
+          <div className="grid h-14 w-14 shrink-0 place-items-center overflow-hidden rounded-xl border border-neutral-200 bg-white p-1">
+
+            <Photo
+              src={images[0]?.image}
+              alt=""
+            />
+
+          </div>
+
+          <div className="min-w-0">
+
+            <h3 className="break-words text-sm font-semibold">
+              {name}
+            </h3>
+
+            <p className="mt-1 text-xs text-neutral-500">
+              #{product.id} · {images.length}{" "}
+              {images.length === 1 ? "image" : "images"}
+            </p>
+
+          </div>
+
+        </div>
+
+        {/* Retail Price */}
+        <div className="min-w-0 break-words text-sm font-semibold tabular-nums">
+
+          <p className="mb-1 text-xs font-normal text-neutral-500 lg:hidden">
+            Retail
+          </p>
+
+          {price(product.price)}
+
+        </div>
+
+        {/* Wholesale Price */}
+        <div className="min-w-0 break-words text-sm font-semibold tabular-nums">
+
+          <p className="mb-1 text-xs font-normal text-neutral-500 lg:hidden">
+            Wholesale
+          </p>
+
+          {wholesale ? (
+            <>
+              {price(product.wholesalePrice)}
+
+              <p className="mt-1 text-xs font-normal text-neutral-500">
+                MOQ {product.minimumOrderQuantity ?? "—"}
+              </p>
+            </>
+          ) : (
+            <span className="text-xs font-normal text-neutral-500">
+              Off
+            </span>
+          )}
+
+        </div>
+
+        {/* Stock Status */}
+        <div>
+
+          <p className="mb-1 text-xs text-neutral-500 lg:hidden">
+            Stock
+          </p>
+
+          <span
+            className={
+              "inline-block rounded-lg px-2 py-1 text-xs font-semibold " +
+              (
+                stock === null
+                  ? "bg-neutral-100 text-neutral-600"
+                  : stock === 0
+                  ? "bg-rose-50 text-rose-700"
+                  : "bg-emerald-50 text-emerald-800"
+              )
+            }
+          >
+            {stock === null
+              ? "Not set"
+              : stock === 0
+              ? "Sold out"
+              : money.format(stock) + " in stock"}
+          </span>
+
+          {/* Wholesale Stock Warning */}
+          {wholesale &&
+            stock > 0 &&
+            stock < Number(product.minimumOrderQuantity) && (
+
+              <p className="mt-1 text-xs text-amber-800">
+                Below MOQ
+              </p>
+
+            )}
+
+        </div>
+
+        {/* Manage Product */}
+        <button
+          type="button"
+          aria-expanded={open}
+          aria-controls={region}
+          aria-label={(open ? "Close " : "Manage ") + name}
+          onClick={() => {
+            setVisited(true);
+            setOpen(!open);
+          }}
+          className={outline + " col-span-3 lg:col-span-1"}
+        >
+
+          {open ? "Close" : "Manage"}
+
+          <ChevronDown
+            size={15}
+            className={open ? "rotate-180" : ""}
+          />
+
+        </button>
+
+      </div>
+
+      {/* =========================
+          EXPANDABLE MANAGEMENT PANEL
+      ========================== */}
+
+      <div id={region} hidden={!open}>
+
+        {visited && (
+          <div className="grid gap-6 bg-neutral-50 px-4 pb-6 sm:px-6 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+
+            {/* Product Management */}
+            <div className="min-w-0 space-y-4">
+
+              {product.description && (
+                <p className="whitespace-pre-line break-words text-sm leading-6 text-neutral-600">
+                  {product.description}
+                </p>
+              )}
+
+              {/* Update Product */}
+              <UpdateProductForm product={product} />
+
+              {/* Product Buyers */}
+              <ProductBuyersList productId={product.id} />
+
+              {/* Delete Product */}
+              <div className="border-t border-neutral-200 pt-4">
+
+                <DeleteProductButton productId={product.id} />
+
+              </div>
+
+            </div>
+
+            {/* Product Media */}
+            <div className="min-w-0">
+
+              <h4 className="mb-3 text-sm font-semibold">
+                Product images ({images.length})
+              </h4>
+
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+
+                {images.map((img, index) => (
+                  <div
+                    key={img.id}
+                    className="group relative grid aspect-square place-items-center rounded-xl border border-neutral-200 bg-white p-2"
+                  >
+
+                    <Photo
+                      src={img.image}
+                      alt={
+                        img.altText ||
+                        name + " " + (index + 1)
+                      }
+                    />
+
+                    <DeleteImageButton imageId={img.id} />
+
+                  </div>
+                ))}
+
+              </div>
+
+              {/* Upload Product Images */}
+              <AddProductImage productId={product.id} />
+
+            </div>
+
+          </div>
+        )}
+
+      </div>
+
+    </article>
+  );
+}
+
+// =========================
+// SELLER DASHBOARD
+// =========================
+
+export default function SellerDashboard() {
   const {
     data: products = [],
     isLoading,
+    isFetching,
     error,
     refetch,
-  } = useGetMyProductsQuery();
-
-  const getAdminIdFromToken = () => {
-    const token = localStorage.getItem("token");
-    if (!token) return null;
-
-    try {
-      const decoded = JSON.parse(atob(token.split(".")[1]));
-      return decoded?.sub || null;
-    } catch (err) {
-      console.error("Invalid token:", err);
-      return null;
-    }
-  };
-
-  const adminId = getAdminIdFromToken();
-  useEffect(() => {
-    if (adminId) {
-      refetch();
-    }
-  }, [adminId]);
-
-  const { scrollY } = useScroll();
-  const y = useTransform(scrollY, [0, 500], [0, 100]);
-  const { data: orders = [], isLoading: ordersLoading } = useGetAllOrdersQuery();
-
-  const formatPrice = (price) => {
-  return Number(price || 0).toLocaleString("en-PK", {
-    maximumFractionDigits: 0,
+  } = useGetMyProductsQuery(undefined, {
+    refetchOnMountOrArgChange: true,
   });
-};
-  const navigate = useNavigate();
 
-  const handleLogout = () => {
-    localStorage.removeItem("token");
-    navigate("/login");
+  const { data: user } = useGetCurrentUserQuery(
+    undefined,
+    {
+      refetchOnMountOrArgChange: true,
+    }
+  );
+
+  const [view, setView] = useState("Inventory");
+  const [search, setSearch] = useState("");
+  const [filter, setFilter] = useState("all");
+
+  const [ordersVisited, setOrdersVisited] =
+    useState(false);
+
+  const [createVisited, setCreateVisited] =
+    useState(false);
+
+  // =========================
+  // INVENTORY STATISTICS
+  // =========================
+
+  const available = products.filter(
+    (p) => stockOf(p) > 0
+  ).length;
+
+  const soldOut = products.filter(
+    (p) => stockOf(p) === 0
+  ).length;
+
+  const missing =
+    products.length - available - soldOut;
+
+  const wholesale = products.filter(
+    (p) => p.isWholesaleAvailable === true
+  ).length;
+
+  const units = products.reduce(
+    (sum, p) => sum + (stockOf(p) ?? 0),
+    0
+  );
+
+  const results = products.filter((p) =>
+    matches(p, search, filter)
+  );
+
+  const ids = new Set(results.map((p) => p.id));
+
+  const ready = !isLoading && !error;
+
+  const count = (n) =>
+    ready ? money.format(n) : "—";
+
+  // Open Create Product Form
+  const openCreate = () => {
+    setCreateVisited(true);
+    setView("New product");
   };
 
-  // Component for animated section headers
-  const AnimatedSectionHeader = ({ title, subtitle, icon }) => {
-    const ref = React.useRef(null);
-    const isInView = useInView(ref, { once: true, threshold: 0.1 });
-
-    return (
-      <motion.div
-        ref={ref}
-        initial="hidden"
-        animate={isInView ? "visible" : "hidden"}
-        variants={containerVariants}
-        className="text-center mb-10"
-      >
-        <motion.div
-          variants={itemVariants}
-          className="flex items-center justify-center mb-3"
-        >
-          <motion.div
-            whileHover={{ scale: 1.05 }}
-            transition={{ duration: 0.2 }}
-            className="bg-black text-white p-3.5 rounded-2xl mr-3 shadow-sm border border-neutral-800 flex items-center justify-center"
-          >
-            <span className="text-xl">{icon}</span>
-          </motion.div>
-          <motion.h2
-            variants={itemVariants}
-            className="text-3xl md:text-4xl font-extrabold text-neutral-900 tracking-tight"
-          >
-            {title}
-          </motion.h2>
-        </motion.div>
-        
-        <motion.div
-          variants={itemVariants}
-          className="w-16 h-0.5 bg-neutral-900 mx-auto rounded-full mb-3"
-        />
-
-        {subtitle && (
-          <motion.p
-            variants={itemVariants}
-            className="text-neutral-500 text-sm font-light max-w-xl mx-auto"
-          >
-            {subtitle}
-          </motion.p>
-        )}
-      </motion.div>
-    );
+  // Clear search and filters
+  const clearFilters = () => {
+    setSearch("");
+    setFilter("all");
   };
 
   return (
-    <div className="min-h-screen bg-neutral-50 text-neutral-900 antialiased">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-6">
+    <div className="min-h-screen bg-[#f6f6f4] text-neutral-950 antialiased">
+
+      <div className="mx-auto max-w-7xl px-4 pb-16 pt-5 sm:px-6 lg:px-8">
+
+        {/* Existing Welcome Banner */}
         <WelcomeBanner />
-      </div>
 
-      {/* Hero Header */}
-      <section className="relative bg-black text-white border-y border-neutral-800 overflow-hidden mt-6">
-        <motion.div
-          style={{ y }}
-          className="absolute inset-0 bg-neutral-900 opacity-20"
-        />
-        <motion.div
-          animate={{
-            backgroundPosition: ["0% 0%", "100% 100%"],
-          }}
-          transition={{
-            duration: 25,
-            ease: "linear",
-            repeat: Infinity,
-            repeatType: "reverse",
-          }}
-          className="absolute inset-0"
-          style={{
-            backgroundImage: `url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23ffffff' fill-opacity='0.03'%3E%3Ccircle cx='30' cy='30' r='1.5'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E")`,
-            backgroundSize: "60px 60px",
-          }}
-        />
+        <main className="mt-7 space-y-6">
 
-        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 md:py-16">
-          <motion.div
-            initial="hidden"
-            animate="visible"
-            variants={containerVariants}
-            className="text-center"
-          >
-            <motion.h1
-              variants={itemVariants}
-              className="text-4xl md:text-5xl font-extrabold mb-3 tracking-tight"
-            >
-              Seller Dashboard
-            </motion.h1>
-            <motion.p
-              variants={itemVariants}
-              className="text-sm md:text-base text-neutral-400 max-w-xl mx-auto font-light leading-relaxed"
-            >
-              Manage your products, inventory, and store operations with precision and simplicity
-            </motion.p>
-          </motion.div>
-        </div>
+          {/* =========================
+              DASHBOARD HEADER
+          ========================== */}
 
-        {/* Ambient Subtle Highlight */}
-        <motion.div
-          animate={{
-            y: [0, -10, 0],
-            opacity: [0.15, 0.3, 0.15],
-          }}
-          transition={{
-            duration: 5,
-            repeat: Infinity,
-            ease: "easeInOut",
-          }}
-          className="absolute top-10 right-10 w-28 h-28 bg-neutral-700/20 rounded-full blur-xl"
-        />
-      </section>
+          <header className="flex flex-wrap items-end justify-between gap-4">
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-16">
-        {/* Create Product Section */}
-        <section>
-          <AnimatedSectionHeader
-            title="Add New Product"
-            subtitle="Create and add new products to your inventory"
-            icon="➕"
-          />
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.4 }}
-            className="bg-white rounded-2xl shadow-sm border border-neutral-200/90 p-6 md:p-8 hover:border-neutral-300 transition-all duration-300"
-          >
-            <CreateProductForm />
-          </motion.div>
-        </section>
+            <div>
 
-        {/* Products List Section */}
-        <section>
-          <AnimatedSectionHeader
-            title="Product Inventory"
-            subtitle="View and manage all your products in one place"
-            icon="📦"
-          />
+              {/* Seller Business Type */}
+              {user?.businessType && (
+                <p className="mb-2 flex items-center gap-2 text-sm font-medium capitalize text-neutral-600">
 
-          {isLoading ? (
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              className="flex items-center justify-center py-20 bg-white rounded-2xl border border-neutral-200/80 shadow-sm"
-            >
-              <div className="text-center">
-                <motion.div
-                  animate={{ rotate: 360 }}
-                  transition={{ duration: 1, repeat: Infinity, ease: "linear" }}
-                  className="inline-block rounded-full h-10 w-10 border-2 border-black border-t-transparent mb-3"
-                />
-                <motion.h3
-                  initial={{ opacity: 0, y: 5 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  className="text-sm font-bold text-neutral-900 mb-1 tracking-tight"
-                >
-                  Loading Products
-                </motion.h3>
-                <motion.p
-                  initial={{ opacity: 0, y: 5 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  className="text-xs text-neutral-400 font-light"
-                >
-                  Please wait while we fetch your inventory...
-                </motion.p>
-              </div>
-            </motion.div>
-          ) : error ? (
-            <motion.div
-              initial={{ opacity: 0, scale: 0.98 }}
-              animate={{ opacity: 1, scale: 1 }}
-              className="text-center py-8"
-            >
-              <div className="bg-neutral-900 border border-neutral-800 text-white rounded-2xl p-6 shadow-md max-w-md mx-auto">
-                <div className="w-10 h-10 bg-neutral-800 rounded-full flex items-center justify-center mx-auto mb-3 border border-neutral-700">
-                  <svg
-                    className="w-5 h-5 text-white"
-                    fill="none"
-                    stroke="currentColor"
-                    viewBox="0 0 24 24"
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth={2}
-                      d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
-                    />
-                  </svg>
-                </div>
-                <h3 className="text-sm font-bold mb-1 tracking-tight">
-                  Error Loading Products
-                </h3>
-                <p className="text-xs text-neutral-400 font-light">
-                  {error.message || "Unknown error occurred"}
+                  <Store size={16} />
+
+                  {user.businessType}
+
                 </p>
+              )}
+
+              <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">
+                Seller Dashboard
+              </h1>
+
+            </div>
+
+            <div className="flex gap-2">
+
+              {/* Refresh Button */}
+              <button
+                type="button"
+                aria-label="Refresh inventory"
+                title="Refresh inventory"
+                className={outline}
+                disabled={isFetching}
+                onClick={() => refetch()}
+              >
+
+                <RefreshCw
+                  size={16}
+                  className={isFetching ? "animate-spin" : ""}
+                />
+
+              </button>
+
+              {/* Add Product Button */}
+              <button
+                type="button"
+                onClick={
+                  view === "New product"
+                    ? () => setView("Inventory")
+                    : openCreate
+                }
+                className="inline-flex items-center gap-2 rounded-xl bg-neutral-950 px-5 py-3 text-sm font-semibold text-white transition hover:bg-neutral-800"
+              >
+
+                {view === "New product" ? (
+                  <>
+                    <X size={16} />
+                    Close Form
+                  </>
+                ) : (
+                  <>
+                    <Plus size={17} />
+                    Add Product
+                  </>
+                )}
+
+              </button>
+
+            </div>
+
+          </header>
+
+          {/* =========================
+              INVENTORY OVERVIEW
+          ========================== */}
+
+          <section
+            aria-label="Inventory overview"
+            className="grid gap-4 md:grid-cols-2"
+          >
+
+            {/* Stock Overview */}
+            <div className="rounded-2xl bg-neutral-950 p-6 text-white">
+
+              <div className="flex items-center justify-between text-sm text-neutral-300">
+
+                Stock Overview
+
+                <Boxes size={20} />
+
               </div>
-            </motion.div>
-          ) : (
-            <motion.div
-              variants={containerVariants}
-              initial="hidden"
-              whileInView="visible"
-              viewport={{ once: true, threshold: 0.1 }}
-              className="grid gap-6"
+
+              <p className="mt-3 text-4xl font-semibold tracking-tight tabular-nums">
+
+                {count(units)}{" "}
+
+                <span className="text-sm font-normal tracking-normal text-neutral-400">
+                  units on hand
+                </span>
+
+              </p>
+
+              {/* Stock Distribution Bar */}
+              <div
+                aria-hidden="true"
+                className="mt-5 flex h-1.5 overflow-hidden rounded-full bg-neutral-700"
+              >
+
+                {ready && products.length > 0 && (
+                  <>
+                    <div
+                      className="bg-emerald-300"
+                      style={{
+                        width:
+                          (available / products.length) * 100 +
+                          "%",
+                      }}
+                    />
+
+                    <div
+                      className="bg-rose-300"
+                      style={{
+                        width:
+                          (soldOut / products.length) * 100 +
+                          "%",
+                      }}
+                    />
+                  </>
+                )}
+
+              </div>
+
+              {/* Stock Distribution Labels */}
+              <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-xs text-neutral-300">
+
+                <span>
+
+                  <span className="text-emerald-300">
+                    ●
+                  </span>{" "}
+
+                  {count(available)} in stock
+
+                </span>
+
+                <span>
+
+                  <span className="text-rose-300">
+                    ●
+                  </span>{" "}
+
+                  {count(soldOut)} sold out
+
+                </span>
+
+                {ready && missing > 0 && (
+                  <span>● {missing} unset</span>
+                )}
+
+              </div>
+
+            </div>
+
+            {/* Product and Wholesale Statistics */}
+            <div
+              className={
+                panel +
+                " grid grid-cols-2 divide-x divide-neutral-200 py-6"
+              }
             >
-              {products.map((product, index) => (
-                <motion.div
-                  key={product.id}
-                  variants={cardVariants}
-                  whileHover="hover"
-                  initial="hidden"
-                  whileInView="visible"
-                  viewport={{ once: true }}
-                  transition={{ delay: index * 0.05 }}
-                  className="bg-white rounded-2xl shadow-sm p-6 md:p-8 border border-neutral-200/90 hover:border-neutral-400 transition-all duration-300"
+
+              {[
+                ["Products", products.length, Package, "all"],
+                ["Wholesale", wholesale, Boxes, "wholesale"],
+              ].map(([label, value, Icon, key]) => (
+
+                <button
+                  type="button"
+                  key={key}
+                  disabled={!ready}
+                  onClick={() => {
+                    setView("Inventory");
+                    setFilter(key);
+                    setSearch("");
+                  }}
+                  className="group flex flex-col items-start justify-between gap-3 px-5 text-left sm:px-7"
                 >
-                  <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-                    {/* Product Info */}
-                    <div className="lg:col-span-2 space-y-4">
-                      <div className="flex items-start justify-between">
-                        <div>
-                          <h2 className="text-2xl font-bold text-neutral-900 mb-2 tracking-tight">
-                            {product.title}
-                          </h2>
-                          <div className="flex items-center space-x-3 mb-3">
-                            <motion.div
-                              initial={{ scale: 0.95 }}
-                              animate={{ scale: 1 }}
-                              className="text-2xl font-black text-neutral-900"
-                            >
-                             Rs. {formatPrice(product.price)}
-                            </motion.div>
-                            <span className="bg-neutral-100 text-neutral-800 border border-neutral-200/80 text-[11px] font-semibold px-2.5 py-0.5 rounded-md uppercase tracking-wider">
-                              ID: #{product.id}
-                            </span>
-                          </div>
-                          <p className="text-neutral-800 text-lg font-medium leading-snug mb-2">
-                            {product.name}
-                          </p>
-                          <p className="text-neutral-500 text-sm leading-relaxed font-light">
-                            {product.description}
-                          </p>
-                        </div>
-                      </div>
 
-                      {/* Action Buttons */}
-                      <div className="space-y-3 pt-2">
-                        <UpdateProductForm product={product} />
-                        <AddProductImage productId={product.id} />
-                        <DeleteProductButton productId={product.id} />
-                        <ProductBuyersList productId={product.id} />
-                      </div>
-                    </div>
+                  <span className="flex items-center gap-2 text-sm text-neutral-600">
 
-                    {/* Product Images */}
-                    <div className="space-y-3 border-t lg:border-t-0 lg:border-l border-neutral-200/80 pt-6 lg:pt-0 lg:pl-8">
-                      <h4 className="font-bold text-xs uppercase tracking-wider text-neutral-400">
-                        Product Images ({product.images?.length || 0})
-                      </h4>
+                    <Icon size={16} />
 
-                      {product.images?.length > 0 ? (
-                        <div className="grid grid-cols-2 gap-3">
-                          {product.images.map((img) => (
-                            <motion.div
-                              key={img.id}
-                              initial={{ opacity: 0, scale: 0.95 }}
-                              animate={{ opacity: 1, scale: 1 }}
-                              transition={{ delay: 0.05 }}
-                              className="relative group rounded-xl overflow-hidden"
-                            >
-                              <img
-                                src={img.image}
-                                alt={img.altText || `Product ${product.id}`}
-                                className="w-full h-28 object-cover rounded-xl border border-neutral-200 group-hover:border-black transition-all duration-300"
-                                onError={(e) => {
-                                  e.target.src =
-                                    "data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMjQiIGhlaWdodD0iMjQi...";
-                                  e.target.alt = "Image not available";
-                                  e.target.className =
-                                    "w-full h-28 object-cover rounded-xl border border-neutral-300 bg-neutral-100 flex items-center justify-center";
-                                }}
-                              />
-                              <DeleteImageButton imageId={img.id} />
-                            </motion.div>
-                          ))}
-                        </div>
-                      ) : (
-                        <motion.div
-                          initial={{ opacity: 0 }}
-                          animate={{ opacity: 1 }}
-                          className="h-28 bg-neutral-50 rounded-xl border border-dashed border-neutral-300 flex items-center justify-center"
-                        >
-                          <div className="text-center p-4">
-                            <svg
-                              className="w-8 h-8 text-neutral-300 mx-auto mb-1"
-                              fill="none"
-                              stroke="currentColor"
-                              viewBox="0 0 24 24"
-                            >
-                              <path
-                                strokeLinecap="round"
-                                strokeLinejoin="round"
-                                strokeWidth={1}
-                                d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"
-                              />
-                            </svg>
-                            <p className="text-neutral-400 text-xs font-light">
-                              No images available
-                            </p>
-                          </div>
-                        </motion.div>
-                      )}
-                    </div>
-                  </div>
-                </motion.div>
+                    {label}
+
+                  </span>
+
+                  <span className="text-4xl font-semibold tracking-tight tabular-nums">
+                    {count(value)}
+                  </span>
+
+                  <span className="text-xs font-medium text-neutral-500 group-hover:text-black group-hover:underline">
+                    View listings →
+                  </span>
+
+                </button>
+
               ))}
-            </motion.div>
-          )}
-        </section>
 
-        {/* Orders Management Section */}
-        <section>
-          <AnimatedSectionHeader
-            title="Manage Orders"
-            subtitle="View and update order status"
-            icon="📋"
-          />
-          <div className="bg-white rounded-2xl shadow-sm border border-neutral-200/90 p-6 md:p-8">
-            <OrderListForAdmin />
-          </div>
-        </section>
+            </div>
+
+          </section>
+
+          {/* =========================
+              DASHBOARD NAVIGATION
+          ========================== */}
+
+          <nav
+            aria-label="Seller sections"
+            className="flex gap-5 overflow-x-auto border-b border-neutral-200 sm:gap-8"
+          >
+
+            {[
+              ["Inventory", Package],
+              ["Orders", ClipboardList],
+              ["New product", Plus],
+            ].map(([label, Icon]) => (
+
+              <button
+                key={label}
+                type="button"
+                aria-current={
+                  view === label ? "page" : undefined
+                }
+                onClick={() => {
+                  if (label === "Orders") {
+                    setOrdersVisited(true);
+                  }
+
+                  if (label === "New product") {
+                    setCreateVisited(true);
+                  }
+
+                  setView(label);
+                }}
+                className={
+                  "flex shrink-0 items-center gap-2 border-b-2 pb-3 text-sm font-semibold transition " +
+                  (
+                    view === label
+                      ? "border-black text-black"
+                      : "border-transparent text-neutral-500 hover:text-black"
+                  )
+                }
+              >
+
+                <Icon size={16} />
+
+                {label}
+
+              </button>
+
+            ))}
+
+          </nav>
+
+          {/* =========================
+              PRODUCT INVENTORY TAB
+          ========================== */}
+
+          <section
+            hidden={view !== "Inventory"}
+            className={panel}
+            aria-busy={isFetching}
+          >
+
+            {/* Inventory Header */}
+            <div className="flex flex-col gap-4 p-4 sm:p-6 lg:flex-row lg:items-center lg:justify-between">
+
+              <h2 className="text-xl font-bold tracking-tight">
+
+                Product Inventory
+
+                {ready && (
+                  <span className="ml-2 text-sm font-normal text-neutral-500">
+                    {results.length} of {products.length}
+                  </span>
+                )}
+
+              </h2>
+
+              {/* Search and Filters */}
+              <div className="flex flex-col gap-2 sm:flex-row">
+
+                {/* Search Products */}
+                <label className="relative flex-1">
+
+                  <Search
+                    size={16}
+                    className="absolute left-3 top-3 text-neutral-400"
+                  />
+
+                  <input
+                    type="search"
+                    aria-label="Search products by name or ID"
+                    placeholder="Search name or ID"
+                    value={search}
+                    onChange={(e) =>
+                      setSearch(e.target.value)
+                    }
+                    className="h-10 w-full rounded-xl border border-neutral-200 pl-9 pr-3 text-sm focus:border-black lg:w-64"
+                  />
+
+                </label>
+
+                {/* Product Filter */}
+                <select
+                  aria-label="Filter products"
+                  value={filter}
+                  onChange={(e) =>
+                    setFilter(e.target.value)
+                  }
+                  className="h-10 rounded-xl border border-neutral-200 bg-white px-3 text-sm"
+                >
+
+                  <option value="all">
+                    All Products
+                  </option>
+
+                  <option value="available">
+                    In Stock
+                  </option>
+
+                  <option value="empty">
+                    Sold Out
+                  </option>
+
+                  <option value="missing">
+                    Stock Not Set
+                  </option>
+
+                  <option value="wholesale">
+                    Wholesale Enabled
+                  </option>
+
+                </select>
+
+              </div>
+
+            </div>
+
+            {/* =========================
+                INVENTORY STATES
+            ========================== */}
+
+            {isLoading ? (
+
+              /* Loading State */
+              <div
+                role="status"
+                className="flex flex-col items-center justify-center gap-3 py-16"
+              >
+
+                <RefreshCw
+                  size={24}
+                  className="animate-spin text-neutral-500"
+                />
+
+                <p className="text-sm text-neutral-500">
+                  Loading inventory...
+                </p>
+
+              </div>
+
+            ) : error ? (
+
+              /* Error State */
+              <div
+                role="alert"
+                className="space-y-4 p-10 text-center"
+              >
+
+                <p>
+                  Couldn't load your inventory.
+                </p>
+
+                <button
+                  type="button"
+                  className={outline}
+                  onClick={() => refetch()}
+                >
+                  Try Again
+                </button>
+
+              </div>
+
+            ) : (
+
+              <>
+
+                {results.length > 0 ? (
+
+                  /* Inventory Table Header */
+                  <div
+                    className={
+                      columns +
+                      " hidden border-t bg-neutral-50 px-6 py-3 text-xs font-semibold text-neutral-500 lg:grid"
+                    }
+                  >
+
+                    <span>Product</span>
+
+                    <span>Retail Price</span>
+
+                    <span>Wholesale</span>
+
+                    <span>Stock</span>
+
+                    <span />
+
+                  </div>
+
+                ) : (
+
+                  /* Empty State */
+                  <div className="space-y-4 border-t px-4 py-14 text-center">
+
+                    <Package
+                      className="mx-auto text-neutral-400"
+                      size={30}
+                    />
+
+                    <p className="font-semibold">
+
+                      {products.length
+                        ? "No matching products"
+                        : "Your inventory is empty"}
+
+                    </p>
+
+                    <button
+                      type="button"
+                      className={outline}
+                      onClick={
+                        products.length
+                          ? clearFilters
+                          : openCreate
+                      }
+                    >
+
+                      {products.length
+                        ? "Clear Filters"
+                        : "Add Your First Product"}
+
+                    </button>
+
+                  </div>
+
+                )}
+
+                {/* Product Inventory Rows */}
+                {products.map((p) => (
+
+                  <ProductRow
+                    key={p.id}
+                    product={p}
+                    visible={ids.has(p.id)}
+                  />
+
+                ))}
+
+              </>
+
+            )}
+
+          </section>
+
+          {/* =========================
+              CREATE PRODUCT TAB
+          ========================== */}
+
+          <section
+            hidden={view !== "New product"}
+            className={panel + " p-5 sm:p-8"}
+          >
+
+            <h2 className="mb-6 text-xl font-bold tracking-tight">
+              Add New Product
+            </h2>
+
+            {createVisited && <CreateProductForm />}
+
+          </section>
+
+          {/* =========================
+              ORDER MANAGEMENT TAB
+          ========================== */}
+
+          <section
+            hidden={view !== "Orders"}
+            className={
+              panel +
+              " min-w-0 overflow-x-auto p-5 sm:p-8"
+            }
+          >
+
+            <h2 className="mb-6 text-xl font-bold tracking-tight">
+              Manage Orders
+            </h2>
+
+            {ordersVisited && <OrderListForAdmin />}
+
+          </section>
+
+        </main>
+
       </div>
+
     </div>
   );
-};
-
-export default SellerDashboard;
+}
