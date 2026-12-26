@@ -43,8 +43,11 @@ const panel =
 const outline =
   "inline-flex items-center justify-center gap-2 rounded-xl border border-neutral-200 bg-white px-4 py-2.5 text-sm font-semibold transition hover:border-neutral-400 disabled:opacity-50";
 
-const columns =
-  "grid items-center gap-3 lg:grid-cols-[minmax(0,2fr)_1fr_1fr_1fr_112px]";
+// Dynamic columns according to business type
+const getColumns = (canSellWholesale) =>
+  canSellWholesale
+    ? "lg:grid-cols-[minmax(0,2.7fr)_1fr_1fr_1fr_110px]"
+    : "lg:grid-cols-[minmax(0,3fr)_1fr_1fr_110px]";
 
 function stockOf(product) {
   const value = product.stock;
@@ -57,7 +60,7 @@ function stockOf(product) {
     : null;
 }
 
-// Product search and filtering
+// Product Searching and Filtering
 function matches(product, search, filter) {
   const stock = stockOf(product);
 
@@ -109,7 +112,7 @@ function Photo({ src, alt }) {
     />
   ) : (
     <ImageOff
-      size={19}
+      size={24}
       className="text-neutral-400"
       aria-label="Image unavailable"
     />
@@ -120,97 +123,188 @@ function Photo({ src, alt }) {
 // PRODUCT INVENTORY ROW
 // =========================
 
-function ProductRow({ product, visible }) {
+function ProductRow({
+  product,
+  visible,
+  canSellWholesale,
+}) {
   const [open, setOpen] = useState(false);
   const [visited, setVisited] = useState(false);
+
+  const [selectedImageId, setSelectedImageId] =
+    useState(null);
 
   const name =
     product.name || product.title || "Untitled product";
 
   const images = product.images || [];
 
+  const activeImage =
+    images.find((img) => img.id === selectedImageId) ||
+    images[0];
+
   const stock = stockOf(product);
 
   const wholesale =
+    canSellWholesale &&
     product.isWholesaleAvailable === true;
 
   const region = "product-panel-" + product.id;
 
+  const mobileColumns = canSellWholesale
+    ? "grid-cols-3"
+    : "grid-cols-2";
+
+  const spanAll = canSellWholesale
+    ? "col-span-3"
+    : "col-span-2";
+
   return (
     <article
       hidden={!visible}
-      className="border-t border-neutral-100"
+      className="border-t border-neutral-200"
     >
+
       {/* Product Overview */}
       <div
         className={
-          columns +
-          " grid-cols-3 px-4 py-5 sm:px-6 " +
-          (open ? "bg-neutral-50" : "")
+          "grid items-center gap-4 px-4 py-6 sm:px-6 " +
+          mobileColumns +
+          " " +
+          getColumns(canSellWholesale) +
+          (open ? " bg-neutral-50" : "")
         }
       >
-        {/* Product Identity */}
-        <div className="col-span-3 flex min-w-0 items-center gap-3 lg:col-span-1">
 
-          <div className="grid h-14 w-14 shrink-0 place-items-center overflow-hidden rounded-xl border border-neutral-200 bg-white p-1">
+        {/* =========================
+            PRODUCT IMAGE & INFORMATION
+        ========================== */}
 
-            <Photo
-              src={images[0]?.image}
-              alt=""
-            />
+        <div
+          className={
+            spanAll +
+            " flex min-w-0 items-start gap-4 lg:col-span-1"
+          }
+        >
+
+          {/* Large Product Image */}
+          <div className="w-28 shrink-0 sm:w-32">
+
+            <div className="grid aspect-square w-full place-items-center overflow-hidden rounded-xl border border-neutral-200 bg-neutral-50 p-2">
+
+              <Photo
+                src={activeImage?.image}
+                alt={name}
+              />
+
+            </div>
+
+            {/* Image Thumbnails */}
+            {images.length > 1 && (
+              <div className="mt-2 flex gap-1.5 overflow-x-auto pb-1">
+
+                {images.map((img, index) => (
+                  <button
+                    type="button"
+                    key={img.id}
+                    onClick={() =>
+                      setSelectedImageId(img.id)
+                    }
+                    aria-label={
+                      "View image " +
+                      (index + 1) +
+                      " of " +
+                      name
+                    }
+                    aria-pressed={
+                      activeImage?.id === img.id
+                    }
+                    className={
+                      "grid h-9 w-9 shrink-0 place-items-center overflow-hidden rounded-lg border bg-white p-0.5 " +
+                      (
+                        activeImage?.id === img.id
+                          ? "border-black"
+                          : "border-neutral-200 hover:border-neutral-400"
+                      )
+                    }
+                  >
+
+                    <Photo src={img.image} alt="" />
+
+                  </button>
+                ))}
+
+              </div>
+            )}
 
           </div>
 
-          <div className="min-w-0">
+          {/* Product Information */}
+          <div className="min-w-0 py-1">
 
-            <h3 className="break-words text-sm font-semibold">
+            <h3 className="break-words text-base font-bold tracking-tight">
               {name}
             </h3>
 
             <p className="mt-1 text-xs text-neutral-500">
-              #{product.id} · {images.length}{" "}
+              Product #{product.id}
+            </p>
+
+            <p className="mt-2 text-xs text-neutral-500">
+              {images.length}{" "}
               {images.length === 1 ? "image" : "images"}
             </p>
 
-          </div>
+            {product.description && (
+              <p className="mt-2 line-clamp-2 break-words text-xs leading-5 text-neutral-500">
+                {product.description}
+              </p>
+            )}
 
+          </div>
         </div>
 
-        {/* Retail Price */}
+        {/* Retail Price — All Sellers */}
         <div className="min-w-0 break-words text-sm font-semibold tabular-nums">
 
           <p className="mb-1 text-xs font-normal text-neutral-500 lg:hidden">
-            Retail
+            Retail Price
           </p>
 
           {price(product.price)}
 
         </div>
 
-        {/* Wholesale Price */}
-        <div className="min-w-0 break-words text-sm font-semibold tabular-nums">
+        {/* =========================
+            WHOLESALE PRICE
+            BRAND & WHOLESALER ONLY
+        ========================== */}
 
-          <p className="mb-1 text-xs font-normal text-neutral-500 lg:hidden">
-            Wholesale
-          </p>
+        {canSellWholesale && (
+          <div className="min-w-0 break-words text-sm font-semibold tabular-nums">
 
-          {wholesale ? (
-            <>
-              {price(product.wholesalePrice)}
+            <p className="mb-1 text-xs font-normal text-neutral-500 lg:hidden">
+              Wholesale
+            </p>
 
-              <p className="mt-1 text-xs font-normal text-neutral-500">
-                MOQ {product.minimumOrderQuantity ?? "—"}
-              </p>
-            </>
-          ) : (
-            <span className="text-xs font-normal text-neutral-500">
-              Off
-            </span>
-          )}
+            {wholesale ? (
+              <>
+                {price(product.wholesalePrice)}
 
-        </div>
+                <p className="mt-1 text-xs font-normal text-neutral-500">
+                  MOQ {product.minimumOrderQuantity ?? "—"}
+                </p>
+              </>
+            ) : (
+              <span className="text-xs font-normal text-neutral-500">
+                Disabled
+              </span>
+            )}
 
-        {/* Stock Status */}
+          </div>
+        )}
+
+        {/* Stock Status — All Sellers */}
         <div>
 
           <p className="mb-1 text-xs text-neutral-500 lg:hidden">
@@ -219,7 +313,7 @@ function ProductRow({ product, visible }) {
 
           <span
             className={
-              "inline-block rounded-lg px-2 py-1 text-xs font-semibold " +
+              "inline-block rounded-lg px-2.5 py-1.5 text-xs font-semibold " +
               (
                 stock === null
                   ? "bg-neutral-100 text-neutral-600"
@@ -236,30 +330,34 @@ function ProductRow({ product, visible }) {
               : money.format(stock) + " in stock"}
           </span>
 
-          {/* Wholesale Stock Warning */}
           {wholesale &&
             stock > 0 &&
             stock < Number(product.minimumOrderQuantity) && (
-
               <p className="mt-1 text-xs text-amber-800">
                 Below MOQ
               </p>
-
             )}
 
         </div>
 
-        {/* Manage Product */}
+        {/* Manage Product Button */}
         <button
           type="button"
           aria-expanded={open}
           aria-controls={region}
-          aria-label={(open ? "Close " : "Manage ") + name}
+          aria-label={
+            (open ? "Close " : "Manage ") + name
+          }
           onClick={() => {
             setVisited(true);
-            setOpen(!open);
+            setOpen((prev) => !prev);
           }}
-          className={outline + " col-span-3 lg:col-span-1"}
+          className={
+            outline +
+            " " +
+            spanAll +
+            " lg:col-span-1"
+          }
         >
 
           {open ? "Close" : "Manage"}
@@ -274,16 +372,16 @@ function ProductRow({ product, visible }) {
       </div>
 
       {/* =========================
-          EXPANDABLE MANAGEMENT PANEL
+          PRODUCT MANAGEMENT PANEL
       ========================== */}
 
       <div id={region} hidden={!open}>
 
         {visited && (
-          <div className="grid gap-6 bg-neutral-50 px-4 pb-6 sm:px-6 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+          <div className="grid gap-6 bg-neutral-50 px-4 pb-6 sm:px-6 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
 
-            {/* Product Management */}
-            <div className="min-w-0 space-y-4">
+            {/* Product Management Actions */}
+            <div className="min-w-0 space-y-4 rounded-xl border border-neutral-200 bg-white p-4">
 
               {product.description && (
                 <p className="whitespace-pre-line break-words text-sm leading-6 text-neutral-600">
@@ -291,29 +389,30 @@ function ProductRow({ product, visible }) {
                 </p>
               )}
 
-              {/* Update Product */}
               <UpdateProductForm product={product} />
 
-              {/* Product Buyers */}
-              <ProductBuyersList productId={product.id} />
+              <ProductBuyersList
+                productId={product.id}
+              />
 
-              {/* Delete Product */}
               <div className="border-t border-neutral-200 pt-4">
 
-                <DeleteProductButton productId={product.id} />
+                <DeleteProductButton
+                  productId={product.id}
+                />
 
               </div>
 
             </div>
 
-            {/* Product Media */}
-            <div className="min-w-0">
+            {/* Full Product Image Gallery */}
+            <div className="min-w-0 rounded-xl border border-neutral-200 bg-white p-4">
 
-              <h4 className="mb-3 text-sm font-semibold">
-                Product images ({images.length})
+              <h4 className="mb-4 text-sm font-bold">
+                Product Images ({images.length})
               </h4>
 
-              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+              <div className="grid grid-cols-2 gap-3">
 
                 {images.map((img, index) => (
                   <div
@@ -336,8 +435,10 @@ function ProductRow({ product, visible }) {
 
               </div>
 
-              {/* Upload Product Images */}
-              <AddProductImage productId={product.id} />
+              {/* Upload Image Component */}
+              <AddProductImage
+                productId={product.id}
+              />
 
             </div>
 
@@ -372,6 +473,17 @@ export default function SellerDashboard() {
     }
   );
 
+  // =========================
+  // BUSINESS TYPE VALIDATION
+  // =========================
+
+  const canSellWholesale =
+    user?.role === "seller" &&
+    (
+      user?.businessType === "brand" ||
+      user?.businessType === "wholesaler"
+    );
+
   const [view, setView] = useState("Inventory");
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState("all");
@@ -383,7 +495,7 @@ export default function SellerDashboard() {
     useState(false);
 
   // =========================
-  // INVENTORY STATISTICS
+  // REAL INVENTORY STATISTICS
   // =========================
 
   const available = products.filter(
@@ -397,17 +509,25 @@ export default function SellerDashboard() {
   const missing =
     products.length - available - soldOut;
 
-  const wholesale = products.filter(
-    (p) => p.isWholesaleAvailable === true
-  ).length;
+  const wholesale = canSellWholesale
+    ? products.filter(
+        (p) => p.isWholesaleAvailable === true
+      ).length
+    : 0;
 
   const units = products.reduce(
     (sum, p) => sum + (stockOf(p) ?? 0),
     0
   );
 
+  // Prevent retailers from using wholesale filter
+  const activeFilter =
+    !canSellWholesale && filter === "wholesale"
+      ? "all"
+      : filter;
+
   const results = products.filter((p) =>
-    matches(p, search, filter)
+    matches(p, search, activeFilter)
   );
 
   const ids = new Set(results.map((p) => p.id));
@@ -417,13 +537,23 @@ export default function SellerDashboard() {
   const count = (n) =>
     ready ? money.format(n) : "—";
 
-  // Open Create Product Form
+  // =========================
+  // ROLE-BASED SUMMARY CARDS
+  // =========================
+
+  const cards = [
+    ["Products", products.length, Package, "all"],
+
+    canSellWholesale
+      ? ["Wholesale", wholesale, Boxes, "wholesale"]
+      : ["In Stock", available, Boxes, "available"],
+  ];
+
   const openCreate = () => {
     setCreateVisited(true);
     setView("New product");
   };
 
-  // Clear search and filters
   const clearFilters = () => {
     setSearch("");
     setFilter("all");
@@ -447,7 +577,6 @@ export default function SellerDashboard() {
 
             <div>
 
-              {/* Seller Business Type */}
               {user?.businessType && (
                 <p className="mb-2 flex items-center gap-2 text-sm font-medium capitalize text-neutral-600">
 
@@ -466,7 +595,7 @@ export default function SellerDashboard() {
 
             <div className="flex gap-2">
 
-              {/* Refresh Button */}
+              {/* Refresh Inventory */}
               <button
                 type="button"
                 aria-label="Refresh inventory"
@@ -478,12 +607,14 @@ export default function SellerDashboard() {
 
                 <RefreshCw
                   size={16}
-                  className={isFetching ? "animate-spin" : ""}
+                  className={
+                    isFetching ? "animate-spin" : ""
+                  }
                 />
 
               </button>
 
-              {/* Add Product Button */}
+              {/* Add New Product */}
               <button
                 type="button"
                 onClick={
@@ -542,7 +673,7 @@ export default function SellerDashboard() {
 
               </p>
 
-              {/* Stock Distribution Bar */}
+              {/* Inventory Distribution */}
               <div
                 aria-hidden="true"
                 className="mt-5 flex h-1.5 overflow-hidden rounded-full bg-neutral-700"
@@ -550,11 +681,13 @@ export default function SellerDashboard() {
 
                 {ready && products.length > 0 && (
                   <>
+
                     <div
                       className="bg-emerald-300"
                       style={{
                         width:
-                          (available / products.length) * 100 +
+                          (available / products.length) *
+                            100 +
                           "%",
                       }}
                     />
@@ -563,16 +696,18 @@ export default function SellerDashboard() {
                       className="bg-rose-300"
                       style={{
                         width:
-                          (soldOut / products.length) * 100 +
+                          (soldOut / products.length) *
+                            100 +
                           "%",
                       }}
                     />
+
                   </>
                 )}
 
               </div>
 
-              {/* Stock Distribution Labels */}
+              {/* Inventory Distribution Labels */}
               <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-xs text-neutral-300">
 
                 <span>
@@ -603,7 +738,7 @@ export default function SellerDashboard() {
 
             </div>
 
-            {/* Product and Wholesale Statistics */}
+            {/* Role-Based Summary Cards */}
             <div
               className={
                 panel +
@@ -611,11 +746,7 @@ export default function SellerDashboard() {
               }
             >
 
-              {[
-                ["Products", products.length, Package, "all"],
-                ["Wholesale", wholesale, Boxes, "wholesale"],
-              ].map(([label, value, Icon, key]) => (
-
+              {cards.map(([label, value, Icon, key]) => (
                 <button
                   type="button"
                   key={key}
@@ -641,11 +772,10 @@ export default function SellerDashboard() {
                   </span>
 
                   <span className="text-xs font-medium text-neutral-500 group-hover:text-black group-hover:underline">
-                    View listings →
+                    View Listings →
                   </span>
 
                 </button>
-
               ))}
 
             </div>
@@ -705,7 +835,7 @@ export default function SellerDashboard() {
           </nav>
 
           {/* =========================
-              PRODUCT INVENTORY TAB
+              PRODUCT INVENTORY
           ========================== */}
 
           <section
@@ -714,7 +844,6 @@ export default function SellerDashboard() {
             aria-busy={isFetching}
           >
 
-            {/* Inventory Header */}
             <div className="flex flex-col gap-4 p-4 sm:p-6 lg:flex-row lg:items-center lg:justify-between">
 
               <h2 className="text-xl font-bold tracking-tight">
@@ -729,10 +858,9 @@ export default function SellerDashboard() {
 
               </h2>
 
-              {/* Search and Filters */}
+              {/* Search & Filters */}
               <div className="flex flex-col gap-2 sm:flex-row">
 
-                {/* Search Products */}
                 <label className="relative flex-1">
 
                   <Search
@@ -753,10 +881,10 @@ export default function SellerDashboard() {
 
                 </label>
 
-                {/* Product Filter */}
+                {/* Inventory Filter */}
                 <select
                   aria-label="Filter products"
-                  value={filter}
+                  value={activeFilter}
                   onChange={(e) =>
                     setFilter(e.target.value)
                   }
@@ -779,9 +907,12 @@ export default function SellerDashboard() {
                     Stock Not Set
                   </option>
 
-                  <option value="wholesale">
-                    Wholesale Enabled
-                  </option>
+                  {/* Brand and Wholesaler Only */}
+                  {canSellWholesale && (
+                    <option value="wholesale">
+                      Wholesale Enabled
+                    </option>
+                  )}
 
                 </select>
 
@@ -795,7 +926,6 @@ export default function SellerDashboard() {
 
             {isLoading ? (
 
-              /* Loading State */
               <div
                 role="status"
                 className="flex flex-col items-center justify-center gap-3 py-16"
@@ -814,7 +944,6 @@ export default function SellerDashboard() {
 
             ) : error ? (
 
-              /* Error State */
               <div
                 role="alert"
                 className="space-y-4 p-10 text-center"
@@ -840,11 +969,11 @@ export default function SellerDashboard() {
 
                 {results.length > 0 ? (
 
-                  /* Inventory Table Header */
+                  /* Dynamic Table Header */
                   <div
                     className={
-                      columns +
-                      " hidden border-t bg-neutral-50 px-6 py-3 text-xs font-semibold text-neutral-500 lg:grid"
+                      "hidden items-center gap-4 border-t bg-neutral-50 px-6 py-3 text-xs font-semibold text-neutral-500 lg:grid " +
+                      getColumns(canSellWholesale)
                     }
                   >
 
@@ -852,7 +981,9 @@ export default function SellerDashboard() {
 
                     <span>Retail Price</span>
 
-                    <span>Wholesale</span>
+                    {canSellWholesale && (
+                      <span>Wholesale</span>
+                    )}
 
                     <span>Stock</span>
 
@@ -905,6 +1036,7 @@ export default function SellerDashboard() {
                     key={p.id}
                     product={p}
                     visible={ids.has(p.id)}
+                    canSellWholesale={canSellWholesale}
                   />
 
                 ))}
