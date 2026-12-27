@@ -1,5 +1,8 @@
+
 import React, { useState, useEffect, useId } from "react";
 import { motion, AnimatePresence } from "framer-motion";
+import { ChevronDown } from "lucide-react";
+import { PRODUCT_CATEGORIES } from "../../component/seller/ProductCategory";
 import { useUpdateProductMutation } from "../../feature/product/productApi";
 import { useGetCurrentUserQuery } from "../../feature/user/userApi";
 import {
@@ -31,6 +34,7 @@ const formVariants = {
 // Populate form with existing product values
 const getInitialFormData = (product) => ({
   name: product?.name || product?.title || "",
+  category: product?.category ?? "other",
   price: String(product?.price ?? ""),
   description: product?.description || "",
   stock: String(product?.stock ?? ""),
@@ -167,6 +171,16 @@ const UpdateProductForm = ({ product }) => {
       return;
     }
 
+    // Category validation
+    if (
+      !PRODUCT_CATEGORIES.some(
+        ({ value }) => value === formData.category
+      )
+    ) {
+      setLocalError("Please select a valid product category.");
+      return;
+    }
+
     // Description validation
     if (!formData.description.trim()) {
       setLocalError("Product description is required.");
@@ -228,6 +242,7 @@ const UpdateProductForm = ({ product }) => {
     const payload = {
       id: product.id,
       name: formData.name.trim(),
+      category: formData.category,
       price,
       description: formData.description.trim(),
       stock,
@@ -405,27 +420,74 @@ const UpdateProductForm = ({ product }) => {
 
               <div className="space-y-4">
 
-                {/* Product Name */}
-                <div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
 
-                  <label
-                    htmlFor={`${formId}-name`}
-                    className={labelClass}
-                  >
-                    Product Name
-                  </label>
+                  {/* Product Name */}
+                  <div className="min-w-0">
 
-                  <input
-                    id={`${formId}-name`}
-                    name="name"
-                    type="text"
-                    value={formData.name}
-                    onChange={handleChange}
-                    className={inputClass}
-                    placeholder="Enter product name"
-                    disabled={isLoading || isSuccess}
-                    required
-                  />
+                    <label
+                      htmlFor={`${formId}-name`}
+                      className={labelClass}
+                    >
+                      Product Name
+                    </label>
+
+                    <input
+                      id={`${formId}-name`}
+                      name="name"
+                      type="text"
+                      value={formData.name}
+                      onChange={handleChange}
+                      className={inputClass}
+                      placeholder="Enter product name"
+                      disabled={isLoading || isSuccess}
+                      required
+                    />
+
+                  </div>
+
+                  {/* Product Category */}
+                  <div className="min-w-0">
+
+                    <label
+                      htmlFor={`${formId}-category`}
+                      className={labelClass}
+                    >
+                      Product Category
+                    </label>
+
+                    <div className="relative">
+
+                      <select
+                        id={`${formId}-category`}
+                        name="category"
+                        value={formData.category}
+                        onChange={handleChange}
+                        className={`${inputClass} appearance-none pr-10 cursor-pointer`}
+                        disabled={isLoading || isSuccess}
+                        required
+                      >
+
+                        <option value="" disabled>
+                          Select a category
+                        </option>
+
+                        {PRODUCT_CATEGORIES.map(({ value, label }) => (
+                          <option key={value} value={value}>
+                            {label}
+                          </option>
+                        ))}
+
+                      </select>
+
+                      <ChevronDown
+                        className="pointer-events-none absolute right-4 top-1/2 h-4 w-4 -translate-y-1/2 text-neutral-500"
+                        aria-hidden="true"
+                      />
+
+                    </div>
+
+                  </div>
 
                 </div>
 
