@@ -1,5 +1,6 @@
+
 import React, { useRef } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, Link } from "react-router-dom";
 import { useDispatch, useSelector } from "react-redux";
 import { motion, useInView } from "framer-motion";
 import { clearToken } from "../../feature/auth/authSlice";
@@ -13,10 +14,17 @@ import {
   FiTrendingUp,
   FiShoppingBag,
   FiUsers,
+  FiHeadphones,
+  FiWatch,
+  FiSpeaker,
+  FiBatteryCharging,
+  FiSmartphone,
+  FiMonitor,
 } from "react-icons/fi";
 
 import { MdSort } from "react-icons/md";
 import { Swiper, SwiperSlide } from "swiper/react";
+
 import {
   Autoplay,
   Pagination,
@@ -27,8 +35,27 @@ import "swiper/css";
 import "swiper/css/pagination";
 import "swiper/css/effect-coverflow";
 
-import { Tag } from "lucide-react";
+import { Tag, ArrowUpRight } from "lucide-react";
 import { toast } from "react-toastify";
+import { PRODUCT_CATEGORIES } from "../../constants/productCategories";
+
+// =========================
+// CATEGORY ICONS
+// =========================
+
+const categoryIcons = {
+  personal_audio: FiHeadphones,
+  smart_wearables: FiWatch,
+  speakers: FiSpeaker,
+  power_and_charging: FiBatteryCharging,
+  mobile_accessories: FiSmartphone,
+  computer_accessories: FiMonitor,
+};
+
+// Only six featured categories
+const featuredCategories = PRODUCT_CATEGORIES.filter(
+  (category) => categoryIcons[category.value]
+);
 
 const CustomerDashboard = () => {
   const navigate = useNavigate();
@@ -75,14 +102,19 @@ const CustomerDashboard = () => {
           product.seller.id,
           {
             id: product.seller.id,
+
             storeName:
               product.seller.sellerApplication.storeName,
+
             storeDescription:
               product.seller.sellerApplication.storeDescription,
+
             logo:
               product.seller.sellerApplication.logo,
+
             coverImage:
               product.seller.sellerApplication.coverImage,
+
             businessType:
               product.seller.sellerApplication.businessType,
           },
@@ -194,7 +226,6 @@ const CustomerDashboard = () => {
         <CustomerNavbar />
       </div>
 
-      {/* Main Content */}
       <main className="pt-2">
 
         {/* =========================
@@ -354,7 +385,6 @@ const CustomerDashboard = () => {
                 {
                   label: "Premium Devices Available",
 
-                  // Only brand and retailer products counted
                   val: `${retailProducts.length}+`,
 
                   icon: (
@@ -400,6 +430,81 @@ const CustomerDashboard = () => {
               ))}
 
             </motion.div>
+
+          </div>
+
+        </section>
+
+        {/* =========================
+            PRODUCT CATEGORIES
+        ========================== */}
+
+        <section
+          id="explore-categories"
+          aria-labelledby="categories-heading"
+          className="w-full border-b border-gray-100 bg-white py-16 sm:py-24"
+        >
+
+          <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
+
+            {/* Category Section Header */}
+            <div className="mx-auto mb-9 max-w-2xl text-center sm:mb-12">
+
+              <h2
+                id="categories-heading"
+                className="text-3xl font-black tracking-tight text-gray-950 sm:text-4xl md:text-5xl"
+              >
+                Shop by Category
+              </h2>
+
+              <div className="mx-auto mt-4 h-1 w-14 rounded-full bg-gray-900" />
+
+              <p className="mt-4 text-sm leading-relaxed text-gray-500 sm:text-base">
+                Find the right accessories for your everyday tech.
+              </p>
+
+            </div>
+
+            {/* Responsive Category Grid */}
+            <div className="grid w-full auto-rows-fr grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-5 lg:gap-6">
+
+              {featuredCategories.map((category) => {
+
+                const Icon = categoryIcons[category.value];
+
+                return (
+                  <Link
+                    key={category.value}
+                    to={`/category/${category.value}`}
+                    className="group relative flex h-full min-w-0 flex-col items-center justify-center rounded-2xl border border-gray-200 bg-gray-50/70 px-3 py-6 text-center shadow-sm transition-all duration-200 hover:border-gray-900 hover:bg-white hover:shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gray-900 focus-visible:ring-offset-2 sm:px-6 sm:py-9 motion-safe:hover:-translate-y-1"
+                  >
+
+                    {/* Navigation Icon */}
+                    <ArrowUpRight
+                      aria-hidden="true"
+                      className="absolute right-3 top-3 h-4 w-4 text-gray-400 transition-colors group-hover:text-gray-950 sm:right-4 sm:top-4"
+                    />
+
+                    {/* Category Icon */}
+                    <span className="mb-4 flex h-14 w-14 shrink-0 items-center justify-center rounded-xl border border-gray-200 bg-white text-gray-900 transition-colors group-hover:border-gray-900 group-hover:bg-gray-900 group-hover:text-white sm:h-20 sm:w-20 sm:rounded-2xl">
+
+                      <Icon
+                        aria-hidden="true"
+                        className="h-7 w-7 sm:h-9 sm:w-9"
+                      />
+
+                    </span>
+
+                    {/* Category Name */}
+                    <h3 className="flex min-h-[2.75rem] w-full items-center justify-center break-words text-sm font-bold leading-tight tracking-tight text-gray-950 sm:min-h-[3rem] sm:text-lg">
+                      {category.label}
+                    </h3>
+
+                  </Link>
+                );
+              })}
+
+            </div>
 
           </div>
 
@@ -568,7 +673,7 @@ const CustomerDashboard = () => {
                     {store.storeName || "PriceTag"}
                   </h3>
 
-                  {/* Business Type — Plain Text */}
+                  {/* Business Type */}
                   <p className="mt-1 text-xs font-medium capitalize text-gray-500">
                     {store.businessType}
                   </p>
