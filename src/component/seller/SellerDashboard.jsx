@@ -21,7 +21,7 @@ import {
 } from "../../feature/product/productApi";
 
 import { useGetCurrentUserQuery } from "../../feature/user/userApi";
-import { PRODUCT_CATEGORIES } from "../../constants/productCategories";
+import { PRODUCT_CATEGORIES } from "../../component/seller/ProductCategory";
 
 import WelcomeBanner from "./WelcomeBanner";
 import CreateProductForm from "./CreateProduct";
