@@ -1,304 +1,705 @@
-import React, { useState, useEffect, useMemo } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
-import { motion } from 'framer-motion';
-import { useDispatch, useSelector } from 'react-redux';
-import CustomerNavbar from './NavbarCust';
+
+import React, { useState, useEffect, useMemo, useRef } from "react";
+import { useParams, useNavigate, Link } from "react-router-dom";
+import { motion } from "framer-motion";
+import { useDispatch, useSelector } from "react-redux";
+import CustomerNavbar from "./NavbarCust";
 import { AiOutlineShoppingCart } from "react-icons/ai";
 import { FaArrowLeft } from "react-icons/fa";
 import { MdCheckCircle } from "react-icons/md";
-import { useGetProductByIdQuery } from '../../feature/product/productApi';
-import { addToCart } from '../../feature/cart/cartSlice';
+
+import {
+  Tag,
+  Store,
+  Briefcase,
+  ArrowUpRight,
+  ImageOff,
+} from "lucide-react";
+
+import { useGetProductByIdQuery } from "../../feature/product/productApi";
+import { addToCart } from "../../feature/cart/cartSlice";
+import { PRODUCT_CATEGORIES } from "../../component/seller/ProductCategory";
 
 const ProductDetail = () => {
   const { productId } = useParams();
   const navigate = useNavigate();
   const dispatch = useDispatch();
-  const [quantity, setQuantity] = useState(1);
-  const [addedToCartFeedback, setAddedToCartFeedback] = useState(false);
-  const [selectedImage, setSelectedImage] = useState('');
 
-  // Check if user is logged in (assuming auth state is in Redux)
+  const [quantity, setQuantity] = useState(1);
+  const [addedToCartFeedback, setAddedToCartFeedback] =
+    useState(false);
+
+  const [selectedImage, setSelectedImage] = useState("");
+  const feedbackTimer = useRef(null);
+
   const { token } = useSelector((state) => state.auth);
   const isLoggedIn = Boolean(token);
-  const API_URL = import.meta.env.VITE_API_URL?.replace(/\/$/, "");
 
-  // Fetch product data using RTK Query
-  const { data: product, isLoading, error } = useGetProductByIdQuery(productId);
-  
-  // Process images safely using useMemo
+  // Fetch Product Details
+  const {
+    data: product,
+    isLoading,
+    error,
+  } = useGetProductByIdQuery(productId);
+
+  // =========================
+  // PRODUCT IMAGES
+  // =========================
+
   const allImages = useMemo(() => {
-  if (!product?.images) return [];
-  return product.images.map((imgObj) => `${imgObj.image}`);
-}, [product]);
+    return (product?.images || [])
+      .map((image) => image?.image)
+      .filter(Boolean);
+  }, [product]);
 
-
-  // Set initial selected image when images are loaded
   useEffect(() => {
-  if (allImages.length > 0 && !selectedImage) {
-    setSelectedImage(allImages[0]);
-  }
-}, [allImages, selectedImage]);
+    setSelectedImage((previous) =>
+      allImages.includes(previous)
+        ? previous
+        : allImages[0] || ""
+    );
+  }, [allImages]);
+
+  useEffect(() => {
+    setQuantity(1);
+    setAddedToCartFeedback(false);
+
+    return () => clearTimeout(feedbackTimer.current);
+  }, [productId]);
+
+  // =========================
+  // PRODUCT CATEGORY
+  // =========================
+
+  const category = PRODUCT_CATEGORIES.find(
+    (item) => item.value === product?.category
+  );
+
+  // =========================
+  // STORE INFORMATION
+  // =========================
+
+  const seller = product?.seller;
+  const storeApplication = seller?.sellerApplication;
+
+  const storeName = storeApplication?.storeName;
+  const businessType = storeApplication?.businessType;
+
+  // =========================
+  // STOCK AVAILABILITY
+  // =========================
+
+  const stock = product?.stock;
+
+  const hasStockValue =
+    Number.isInteger(stock) && stock >= 0;
+
+  const outOfStock = hasStockValue && stock === 0;
+
+  const selectedQuantity =
+    hasStockValue && stock > 0
+      ? Math.min(quantity, stock)
+      : quantity;
+
+  const availability = outOfStock
+    ? "Out of stock"
+    : hasStockValue
+      ? "In stock"
+      : "Stock not specified";
+
+  // Quantity Validation
+  const handleQuantityChange = (e) => {
+    const value = Math.max(
+      1,
+      parseInt(e.target.value, 10) || 1
+    );
+
+    setQuantity(
+      hasStockValue && stock > 0
+        ? Math.min(value, stock)
+        : value
+    );
+  };
+
+  // =========================
+  // ADD TO CART
+  // =========================
 
   const handleAddToCart = () => {
-    if (product) {
-      dispatch(addToCart({ ...product,price: Number(product.price), quantity }));
-      setAddedToCartFeedback(true);
-      setTimeout(() => setAddedToCartFeedback(false), 2000);
-    }
+    if (!product || outOfStock) return;
+
+    dispatch(
+      addToCart({
+        ...product,
+        price: Number(product.price),
+        quantity: selectedQuantity,
+      })
+    );
+
+    setAddedToCartFeedback(true);
+
+    clearTimeout(feedbackTimer.current);
+
+    feedbackTimer.current = setTimeout(
+      () => setAddedToCartFeedback(false),
+      2000
+    );
   };
+
+  // =========================
+  // BUY NOW
+  // =========================
 
   const handleBuyNow = () => {
     if (!isLoggedIn) {
-      // If not logged in, redirect to login page
-      navigate('/login');
+      navigate("/login");
       return;
     }
-    if (product) {
-      // Add to cart first (or a temporary "buy now" state if preferred)
-      dispatch(addToCart({ ...product, quantity }));
-      // Then immediately navigate to the checkout page
-      navigate('/checkout');
-    }
+
+    if (!product || outOfStock) return;
+
+    dispatch(
+      addToCart({
+        ...product,
+        price: Number(product.price),
+        quantity: selectedQuantity,
+      })
+    );
+
+    navigate("/checkout");
   };
 
-  const formatPrice = (price) => {
-  return Number(price || 0).toLocaleString("en-PK", {
-    maximumFractionDigits: 0,
-  });
-};
+  // Format Product Price
+  const formatPrice = (price) =>
+    Number(price || 0).toLocaleString("en-PK", {
+      minimumFractionDigits: 0,
+      maximumFractionDigits: 2,
+    });
+
+  // =========================
+  // LOADING STATE
+  // =========================
 
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+      <div className="flex min-h-screen items-center justify-center bg-neutral-50 px-4">
+
         <div className="text-center">
-          <motion.div className="relative mb-8">
-            <motion.div
-              animate={{ rotate: 360 }}
-              transition={{ duration: 1, repeat: Infinity, ease: "linear" }}
-              className="inline-block rounded-full h-16 w-16 border-4 border-blue-600 border-t-transparent"
-            />
-            <motion.div
-              animate={{ rotate: -360 }}
-              transition={{ duration: 1.5, repeat: Infinity, ease: "linear" }}
-              className="absolute inset-0 rounded-full h-16 w-16 border-4 border-purple-400 border-b-transparent"
-            />
-          </motion.div>
-          <p className="text-gray-700 text-lg">Loading product details...</p>
+
+          <motion.div
+            animate={{ rotate: 360 }}
+            transition={{
+              duration: 1,
+              repeat: Infinity,
+              ease: "linear",
+            }}
+            className="mx-auto mb-5 h-12 w-12 rounded-full border-4 border-neutral-200 border-t-neutral-950"
+          />
+
+          <p className="text-sm font-medium text-neutral-500">
+            Loading product details...
+          </p>
+
         </div>
+
       </div>
     );
   }
 
-  if (error) {
-    return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
-        <div className="text-center text-red-500">
-          <p className="text-xl font-semibold mb-2">Error loading product:</p>
-          <p className="text-lg">{error.message || 'An unknown error occurred.'}</p>
-          <button
-            onClick={() => navigate(-1)}
-            className="mt-6 px-6 py-3 bg-blue-600 text-white rounded-lg shadow-md hover:bg-blue-700 transition-colors flex items-center mx-auto"
-          >
-            <FaArrowLeft className="mr-2" /> Go Back
-          </button>
-        </div>
-      </div>
-    );
-  }
+  // =========================
+  // ERROR & EMPTY STATE
+  // =========================
 
-  if (!product) {
+  if (error || !product) {
+    const message =
+      error?.data?.message || error?.message;
+
     return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
-        <div className="text-center text-gray-700">
-          <p className="text-xl font-semibold mb-2">Product not found.</p>
-          <p className="text-lg">The product you are looking for does not exist.</p>
+      <div className="flex min-h-screen items-center justify-center bg-neutral-50 px-4">
+
+        <div className="w-full max-w-md rounded-2xl border border-neutral-200 bg-white px-6 py-12 text-center shadow-sm">
+
+          <h2 className="text-xl font-bold text-neutral-950">
+            {error
+              ? "Unable to Load Product"
+              : "Product Not Found"}
+          </h2>
+
+          <p className="mt-3 text-sm leading-relaxed text-neutral-500">
+            {error
+              ? Array.isArray(message)
+                ? message.join(", ")
+                : message || "Please try again."
+              : "The product you are looking for does not exist."}
+          </p>
+
           <button
+            type="button"
             onClick={() => navigate(-1)}
-            className="mt-6 px-6 py-3 bg-blue-600 text-white rounded-lg shadow-md hover:bg-blue-700 transition-colors flex items-center mx-auto"
+            className="mx-auto mt-6 inline-flex items-center gap-2 rounded-xl bg-neutral-950 px-5 py-3 text-sm font-semibold text-white transition hover:bg-neutral-800"
           >
-            <FaArrowLeft className="mr-2" /> Go Back
+            <FaArrowLeft aria-hidden="true" />
+            Go Back
           </button>
+
         </div>
+
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen bg-neutral-50 text-neutral-950">
+
       <CustomerNavbar />
-     <main className="pt-20 pb-16 bg-neutral-50 min-h-screen">
-  <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-    <motion.button
-      onClick={() => navigate(-1)}
-      className="mb-6 flex items-center text-neutral-600 hover:text-black transition-colors font-medium text-sm tracking-wide"
-      whileHover={{ x: -5 }}
-    >
-      <FaArrowLeft className="mr-2" /> Back to Products
-    </motion.button>
 
-    <motion.div
-      initial={{ opacity: 0, y: 50 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.6, ease: "easeOut" }}
-      className="bg-white rounded-2xl shadow-sm border border-neutral-100 p-6 md:p-10 grid grid-cols-1 md:grid-cols-2 gap-8 lg:gap-12"
-    >
-      {/* Product Images Section */}
-      <motion.div
-        initial={{ opacity: 0, scale: 0.95 }}
-        animate={{ opacity: 1, scale: 1 }}
-        transition={{ delay: 0.2, duration: 0.8, type: "spring", stiffness: 100 }}
-        className="space-y-4"
-      >
-        {/* Main Selected Image */}
-        <div className="w-full aspect-square bg-neutral-100 rounded-xl flex items-center justify-center overflow-hidden border border-neutral-200/60">
-          {selectedImage ? (
-            <img
-              src={selectedImage}
-              alt="Selected Product"
-              className="w-full h-full object-contain p-6"
-              onError={(e) => {
-                e.target.src = 'https://via.placeholder.com/400x400?text=Image+Not+Found';
-              }}
-            />
-          ) : (
-            <div className="text-center text-neutral-400">
-              <svg className="w-20 h-20 mx-auto mb-3 opacity-60" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
-              </svg>
-              <p className="text-sm tracking-wide font-light">No Image Available</p>
+      <main className="min-h-screen bg-neutral-50 pb-16 pt-20">
+
+        <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+
+          {/* Back Button */}
+          <motion.button
+            type="button"
+            onClick={() => navigate(-1)}
+            whileHover={{ x: -5 }}
+            className="mb-6 inline-flex items-center gap-2 text-sm font-medium text-neutral-600 transition-colors hover:text-black"
+          >
+
+            <FaArrowLeft aria-hidden="true" />
+
+            Back to Products
+
+          </motion.button>
+
+          {/* =========================
+              PRODUCT DETAILS LAYOUT
+          ========================== */}
+
+          <motion.div
+            initial={{ opacity: 0, y: 15 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.4 }}
+            className="grid grid-cols-1 items-start gap-8 rounded-3xl border border-neutral-200 bg-white p-4 shadow-sm sm:p-6 lg:grid-cols-2 lg:gap-10 lg:p-8"
+          >
+
+            {/* =========================
+                PRODUCT IMAGE GALLERY
+            ========================== */}
+
+            <div className="min-w-0 space-y-4">
+
+              {/* Main Product Image */}
+              <div className="relative flex aspect-square w-full items-center justify-center overflow-hidden rounded-2xl border border-neutral-200 bg-neutral-100">
+
+                {/* Image Fallback */}
+                <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 text-neutral-400">
+
+                  <ImageOff
+                    aria-hidden="true"
+                    className="h-12 w-12"
+                  />
+
+                  <p className="text-sm font-medium">
+                    No Image Available
+                  </p>
+
+                </div>
+
+                {selectedImage && (
+                  <img
+                    key={selectedImage}
+                    src={selectedImage}
+                    alt={product.name}
+                    className="absolute inset-0 h-full w-full bg-neutral-100 object-contain p-4 sm:p-6"
+                    onError={(e) => {
+                      e.currentTarget.style.display = "none";
+                    }}
+                  />
+                )}
+
+              </div>
+
+              {/* Product Thumbnails */}
+              {allImages.length > 1 && (
+
+                <div className="flex gap-3 overflow-x-auto pb-2">
+
+                  {allImages.map((image, index) => (
+
+                    <button
+                      key={index}
+                      type="button"
+                      onClick={() => setSelectedImage(image)}
+                      aria-label={`View product image ${index + 1}`}
+                      aria-pressed={selectedImage === image}
+                      className={`relative h-16 w-16 shrink-0 overflow-hidden rounded-xl border bg-neutral-50 transition-all sm:h-20 sm:w-20 ${
+                        selectedImage === image
+                          ? "border-neutral-950 ring-1 ring-neutral-950"
+                          : "border-neutral-200 hover:border-neutral-500"
+                      }`}
+                    >
+
+                      <ImageOff
+                        aria-hidden="true"
+                        className="absolute inset-0 m-auto h-5 w-5 text-neutral-400"
+                      />
+
+                      <img
+                        src={image}
+                        alt={`${product.name} view ${index + 1}`}
+                        loading="lazy"
+                        className="relative h-full w-full bg-neutral-50 object-contain p-1"
+                        onError={(e) => {
+                          e.currentTarget.style.display = "none";
+                        }}
+                      />
+
+                    </button>
+
+                  ))}
+
+                </div>
+
+              )}
+
             </div>
-          )}
-        </div>
 
-        {/* Thumbnails */}
-        {allImages.length > 1 && (
-          <div className="flex space-x-3 overflow-x-auto pb-2">
-            {allImages.map((img, index) => (
-              <img
-                key={index}
-                src={img}
-                alt={`Thumbnail ${index + 1}`}
-                onClick={() => setSelectedImage(img)}
-                className={`w-20 h-20 object-contain rounded-lg cursor-pointer transition-all duration-300 flex-shrink-0 bg-neutral-50 ${
-                  selectedImage === img
-                    ? 'border-2 border-black ring-1 ring-black'
-                    : 'border border-neutral-200 hover:border-neutral-400 opacity-70 hover:opacity-100'
-                }`}
-                onError={(e) => {
-                  e.target.src = 'https://via.placeholder.com/80x80?text=No+Image';
-                }}
-              />
-            ))}
-          </div>
-        )}
-      </motion.div>
+            {/* =========================
+                PRODUCT INFORMATION
+            ========================== */}
 
-      {/* Product Details Section */}
-      <div className="flex flex-col justify-between">
-        <div>
-          <motion.h1
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.4, duration: 0.6 }}
-            className="text-3xl md:text-4xl font-bold text-neutral-900 mb-3 leading-tight tracking-tight"
-          >
-            {product.name}
-          </motion.h1>
-          
-          <motion.p
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.5, duration: 0.6 }}
-            className="text-2xl font-semibold text-neutral-900 mb-6"
-          >
-            Rs. {formatPrice(product.price)}
-          </motion.p>
-          
-          <motion.p
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.6, duration: 0.6 }}
-            className="text-neutral-600 text-base mb-6 leading-relaxed font-light"
-          >
-            {product.description || "A high-quality mobile accessory designed to enhance your device's functionality and style. Crafted with premium materials for durability and a perfect fit."}
-          </motion.p>
+            <div className="min-w-0 space-y-6">
 
-          {/* Product Specifications */}
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.7, duration: 0.6 }}
-            className="mb-6 text-neutral-600 text-sm border-t border-b border-neutral-200 py-4 space-y-2"
-          >
-            <p className="flex justify-between sm:justify-start gap-4">
-              <span className="font-semibold text-neutral-900 min-w-[100px]">Category:</span> {product.category || 'Mobile Accessories'}
-            </p>
-            <p className="flex justify-between sm:justify-start gap-4">
-              <span className="font-semibold text-neutral-900 min-w-[100px]">Brand:</span> {product.brand || 'Generic'}
-            </p>
-            <p className="flex justify-between sm:justify-start gap-4">
-              <span className="font-semibold text-neutral-900 min-w-[100px]">Availability:</span> <span className="text-neutral-900 font-medium">In Stock</span>
-            </p>
-            <p className="flex justify-between sm:justify-start gap-4">
-              <span className="font-semibold text-neutral-900 min-w-[100px]">Shipping:</span> Free 2-day shipping to major cities
-            </p>
+              {/* Product Title and Price */}
+              <div className="space-y-4">
+
+                <h1 className="break-words text-3xl font-black leading-tight tracking-tight text-neutral-950 sm:text-4xl">
+                  {product.name}
+                </h1>
+
+                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-neutral-200 pb-5">
+
+                  {/* Retail Price */}
+                  <div>
+
+                    <p className="mb-1 text-xs font-semibold uppercase tracking-wider text-neutral-500">
+                      Retail Price
+                    </p>
+
+                    <p className="text-2xl font-black tracking-tight text-neutral-950 sm:text-3xl">
+                      Rs. {formatPrice(product.price)}
+                    </p>
+
+                  </div>
+
+                  {/* Stock Availability */}
+                  <span
+                    className={`rounded-full border px-3 py-1.5 text-xs font-semibold ${
+                      outOfStock
+                        ? "border-red-200 bg-red-50 text-red-700"
+                        : hasStockValue
+                          ? "border-emerald-200 bg-emerald-50 text-emerald-700"
+                          : "border-neutral-200 bg-neutral-50 text-neutral-600"
+                    }`}
+                  >
+                    {availability}
+                  </span>
+
+                </div>
+
+              </div>
+
+              {/* =========================
+                  CATEGORY & STORE DETAILS
+              ========================== */}
+
+              <dl className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+
+                {/* Product Category */}
+                <div className="min-w-0 rounded-xl border border-neutral-200 bg-neutral-50 p-4">
+
+                  <dt className="flex items-center gap-2 text-xs font-semibold text-neutral-500">
+
+                    <Tag
+                      aria-hidden="true"
+                      className="h-4 w-4 shrink-0"
+                    />
+
+                    Category
+
+                  </dt>
+
+                  <dd className="mt-2 break-words text-sm font-bold text-neutral-950">
+
+                    {category ? (
+
+                      <Link
+                        to={`/category/${category.value}`}
+                        className="inline-flex items-center gap-1 hover:underline"
+                      >
+
+                        <span className="min-w-0">
+                          {category.label}
+                        </span>
+
+                        <ArrowUpRight
+                          aria-hidden="true"
+                          className="h-3.5 w-3.5 shrink-0"
+                        />
+
+                      </Link>
+
+                    ) : (
+
+                      "Other"
+
+                    )}
+
+                  </dd>
+
+                </div>
+
+                {/* Store Name */}
+                <div className="min-w-0 rounded-xl border border-neutral-200 bg-neutral-50 p-4">
+
+                  <dt className="flex items-center gap-2 text-xs font-semibold text-neutral-500">
+
+                    <Store
+                      aria-hidden="true"
+                      className="h-4 w-4 shrink-0"
+                    />
+
+                    Store Name
+
+                  </dt>
+
+                  <dd className="mt-2 break-words text-sm font-bold text-neutral-950">
+
+                    {storeName && seller?.id ? (
+
+                      <Link
+                        to={`/store/${seller.id}`}
+                        className="inline-flex items-center gap-1 hover:underline"
+                      >
+
+                        <span className="min-w-0">
+                          {storeName}
+                        </span>
+
+                        <ArrowUpRight
+                          aria-hidden="true"
+                          className="h-3.5 w-3.5 shrink-0"
+                        />
+
+                      </Link>
+
+                    ) : (
+
+                      storeName || "Not available"
+
+                    )}
+
+                  </dd>
+
+                </div>
+
+                {/* Seller Business Type */}
+                <div className="min-w-0 rounded-xl border border-neutral-200 bg-neutral-50 p-4">
+
+                  <dt className="flex items-center gap-2 text-xs font-semibold text-neutral-500">
+
+                    <Briefcase
+                      aria-hidden="true"
+                      className="h-4 w-4 shrink-0"
+                    />
+
+                    Business Type
+
+                  </dt>
+
+                  <dd className="mt-2 break-words text-sm font-bold capitalize text-neutral-950">
+
+                    {businessType || "Not available"}
+
+                  </dd>
+
+                </div>
+
+              </dl>
+
+              {/* =========================
+                  PRODUCT DESCRIPTION
+              ========================== */}
+
+              <div>
+
+                <h2 className="mb-3 text-sm font-bold text-neutral-950">
+                  Product Description
+                </h2>
+
+                <p className="whitespace-pre-line break-words text-sm leading-relaxed text-neutral-600 sm:text-base">
+                  {product.description ||
+                    "No description provided."}
+                </p>
+
+              </div>
+
+              {/* =========================
+                  ADDITIONAL INFORMATION
+              ========================== */}
+
+              <dl className="divide-y divide-neutral-100 rounded-xl border border-neutral-200 px-4 text-sm">
+
+                {/* Brand - Only If Available */}
+                {product.brand && (
+
+                  <div className="flex flex-wrap justify-between gap-2 py-3">
+
+                    <dt className="font-medium text-neutral-500">
+                      Brand
+                    </dt>
+
+                    <dd className="break-words font-semibold text-neutral-950">
+                      {product.brand}
+                    </dd>
+
+                  </div>
+
+                )}
+
+                {/* Available Stock */}
+                <div className="flex flex-wrap justify-between gap-2 py-3">
+
+                  <dt className="font-medium text-neutral-500">
+                    Availability
+                  </dt>
+
+                  <dd className="font-semibold text-neutral-950">
+                    {hasStockValue
+                      ? `${stock} units available`
+                      : availability}
+                  </dd>
+
+                </div>
+
+                {/* Shipping */}
+                <div className="flex flex-wrap justify-between gap-2 py-3">
+
+                  <dt className="font-medium text-neutral-500">
+                    Shipping
+                  </dt>
+
+                  <dd className="text-right font-medium text-neutral-950">
+                    Free 2-day shipping to major cities
+                  </dd>
+
+                </div>
+
+              </dl>
+
+              {/* =========================
+                  QUANTITY SELECTOR
+              ========================== */}
+
+              <div className="flex flex-wrap items-center gap-4">
+
+                <label
+                  htmlFor="quantity"
+                  className="text-sm font-semibold text-neutral-950"
+                >
+                  Quantity
+                </label>
+
+                <input
+                  type="number"
+                  id="quantity"
+                  min="1"
+                  max={
+                    hasStockValue && stock > 0
+                      ? stock
+                      : undefined
+                  }
+                  step="1"
+                  disabled={outOfStock}
+                  value={selectedQuantity}
+                  onChange={handleQuantityChange}
+                  className="w-24 rounded-xl border border-neutral-300 px-3 py-2.5 text-center text-sm font-semibold text-neutral-950 outline-none transition focus:border-neutral-950 focus:ring-1 focus:ring-neutral-950 disabled:opacity-50"
+                />
+
+              </div>
+
+              {/* =========================
+                  PURCHASING ACTIONS
+              ========================== */}
+
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+
+                {/* Add to Cart */}
+                <motion.button
+                  type="button"
+                  onClick={handleAddToCart}
+                  disabled={outOfStock}
+                  whileHover={{
+                    scale: outOfStock ? 1 : 1.01,
+                  }}
+                  whileTap={{
+                    scale: outOfStock ? 1 : 0.98,
+                  }}
+                  className={`flex items-center justify-center gap-2 rounded-xl border-2 px-4 py-3.5 text-sm font-semibold transition-all disabled:cursor-not-allowed disabled:opacity-50 ${
+                    addedToCartFeedback
+                      ? "border-neutral-800 bg-neutral-800 text-white"
+                      : "border-neutral-950 bg-white text-neutral-950 hover:bg-neutral-100"
+                  }`}
+                >
+
+                  {addedToCartFeedback ? (
+
+                    <>
+                      <MdCheckCircle className="text-xl" />
+                      Added!
+                    </>
+
+                  ) : (
+
+                    <>
+                      <AiOutlineShoppingCart className="text-xl" />
+                      Add to Cart
+                    </>
+
+                  )}
+
+                </motion.button>
+
+                {/* Buy Now */}
+                <motion.button
+                  type="button"
+                  onClick={handleBuyNow}
+                  disabled={outOfStock}
+                  whileHover={{
+                    scale: outOfStock ? 1 : 1.01,
+                  }}
+                  whileTap={{
+                    scale: outOfStock ? 1 : 0.98,
+                  }}
+                  className="rounded-xl border border-neutral-950 bg-neutral-950 px-4 py-3.5 text-sm font-semibold text-white shadow-sm transition hover:bg-neutral-800 disabled:cursor-not-allowed disabled:opacity-50"
+                >
+
+                  {outOfStock
+                    ? "Out of Stock"
+                    : "Buy Now"}
+
+                </motion.button>
+
+              </div>
+
+            </div>
+
           </motion.div>
 
-          {/* Quantity Selector */}
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.8, duration: 0.6 }}
-            className="flex items-center space-x-4 mb-8"
-          >
-            <label htmlFor="quantity" className="font-semibold text-neutral-900 text-sm tracking-wide">Quantity:</label>
-            <input
-              type="number"
-              id="quantity"
-              min="1"
-              value={quantity}
-              onChange={(e) => setQuantity(Math.max(1, parseInt(e.target.value) || 1))}
-              className="w-20 px-3 py-2 border border-neutral-300 rounded-lg text-center text-neutral-900 focus:outline-none focus:ring-2 focus:ring-black focus:border-black transition-all font-medium"
-            />
-          </motion.div>
         </div>
 
-        {/* Action Buttons: Add to Cart & Buy Now */}
-        <div className="flex flex-col sm:flex-row gap-4 mt-auto">
-          <motion.button
-            onClick={handleAddToCart}
-            className={`flex-1 px-8 py-4 rounded-xl text-base font-medium transition-all duration-300 flex items-center justify-center tracking-wide ${
-              addedToCartFeedback
-                ? 'bg-neutral-800 text-white border border-neutral-800'
-                : 'bg-white text-neutral-900 border-2 border-neutral-900 hover:bg-neutral-100'
-            }`}
-            whileHover={{ scale: 1.01 }}
-            whileTap={{ scale: 0.98 }}
-          >
-            {addedToCartFeedback ? (
-              <>
-                <MdCheckCircle className="mr-3 text-xl" /> Added!
-              </>
-            ) : (
-              <>
-                <AiOutlineShoppingCart className="mr-3 text-xl" /> Add to Cart
-              </>
-            )}
-          </motion.button>
+      </main>
 
-          <motion.button
-            onClick={handleBuyNow}
-            className="flex-1 bg-black text-white px-8 py-4 rounded-xl text-base font-medium border border-black hover:bg-neutral-800 transition-all duration-300 flex items-center justify-center tracking-wide shadow-md hover:shadow-lg"
-            whileHover={{ scale: 1.01 }}
-            whileTap={{ scale: 0.98 }}
-          >
-            Buy Now
-          </motion.button>
-        </div>
-      </div>
-    </motion.div>
-  </div>
-</main>
     </div>
   );
 };
