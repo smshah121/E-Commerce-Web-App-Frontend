@@ -101,12 +101,29 @@ export const productApi = createApi({
         { type: 'ProductImage', id: 'LIST' },
       ],
     }),
+
+
+    getWholesaleProducts: builder.query({
+  query: () => '/products/wholesale',
+
+  providesTags: (result) => [
+    { type: 'Product', id: 'LIST' },
+
+    ...(Array.isArray(result)
+      ? result.map(({ id }) => ({
+          type: 'Product',
+          id,
+        }))
+      : []),
+  ],
+}),
   }),
 });
 
 export const {
   useGetAllProductsQuery,
   useGetProductByIdQuery,
+  useGetWholesaleProductsQuery,
   useCreateProductMutation,
   useUpdateProductMutation,
   useDeleteProductMutation,
