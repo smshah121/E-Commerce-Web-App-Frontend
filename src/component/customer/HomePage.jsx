@@ -15,7 +15,7 @@ import {
   FiMonitor,
 } from "react-icons/fi";
 
-import { PRODUCT_CATEGORIES } from "../../constants/productCategories";
+import { PRODUCT_CATEGORIES } from "../../component/seller/ProductCategory";
 
 import {
   Truck,
