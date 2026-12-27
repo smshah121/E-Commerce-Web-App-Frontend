@@ -4,7 +4,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { ChevronDown, Plus } from "lucide-react";
 import { useCreateProductMutation } from "../../feature/product/productApi";
 import { useGetCurrentUserQuery } from "../../feature/user/userApi";
-import { PRODUCT_CATEGORIES } from "../../constants/productCategories";
+import { PRODUCT_CATEGORIES } from "../../component/seller/ProductCategory";
 import { toast } from "react-toastify";
 
 const CreateProductForm = () => {
