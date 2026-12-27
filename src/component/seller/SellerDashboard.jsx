@@ -1,4 +1,6 @@
+
 import React, { useState } from "react";
+
 import {
   Boxes,
   ChevronDown,
@@ -8,12 +10,18 @@ import {
   Plus,
   RefreshCw,
   Search,
+  ShoppingBag,
   Store,
   X,
 } from "lucide-react";
 
-import { useGetMyProductsQuery } from "../../feature/product/productApi";
+import {
+  useGetMyProductsQuery,
+  useGetWholesaleProductsQuery,
+} from "../../feature/product/productApi";
+
 import { useGetCurrentUserQuery } from "../../feature/user/userApi";
+import { PRODUCT_CATEGORIES } from "../../constants/productCategories";
 
 import WelcomeBanner from "./WelcomeBanner";
 import CreateProductForm from "./CreateProduct";
@@ -49,6 +57,7 @@ const getColumns = (canSellWholesale) =>
     ? "lg:grid-cols-[minmax(0,2.7fr)_1fr_1fr_1fr_110px]"
     : "lg:grid-cols-[minmax(0,3fr)_1fr_1fr_110px]";
 
+// Stock Validation
 function stockOf(product) {
   const value = product.stock;
 
@@ -93,6 +102,49 @@ function matches(product, search, filter) {
     default:
       return true;
   }
+}
+
+// =========================
+// WHOLESALE BUYER VALIDATION
+// =========================
+
+function getSupplierType(user) {
+  if (user?.role !== "seller" || !user?.id) {
+    return null;
+  }
+
+  // Wholesaler purchases from brands
+  if (user.businessType === "wholesaler") {
+    return "brand";
+  }
+
+  // Retailer purchases from wholesalers
+  if (user.businessType === "retailer") {
+    return "wholesaler";
+  }
+
+  // Brands cannot access wholesale purchasing
+  return null;
+}
+
+// Additional frontend display validation
+function getEligibleWholesaleProducts(
+  data,
+  buyerId,
+  supplierType
+) {
+  if (!Array.isArray(data) || !supplierType) {
+    return [];
+  }
+
+  return data.filter(
+    (product) =>
+      product.isWholesaleAvailable === true &&
+      product.seller?.id != null &&
+      String(product.seller.id) !== String(buyerId) &&
+      product.seller?.sellerApplication?.businessType ===
+        supplierType
+  );
 }
 
 // =========================
@@ -176,10 +228,7 @@ function ProductRow({
         }
       >
 
-        {/* =========================
-            PRODUCT IMAGE & INFORMATION
-        ========================== */}
-
+        {/* Product Image & Information */}
         <div
           className={
             spanAll +
@@ -229,7 +278,10 @@ function ProductRow({
                     }
                   >
 
-                    <Photo src={img.image} alt="" />
+                    <Photo
+                      src={img.image}
+                      alt=""
+                    />
 
                   </button>
                 ))}
@@ -262,6 +314,7 @@ function ProductRow({
             )}
 
           </div>
+
         </div>
 
         {/* Retail Price — All Sellers */}
@@ -275,11 +328,7 @@ function ProductRow({
 
         </div>
 
-        {/* =========================
-            WHOLESALE PRICE
-            BRAND & WHOLESALER ONLY
-        ========================== */}
-
+        {/* Wholesale Price — Brand & Wholesaler Only */}
         {canSellWholesale && (
           <div className="min-w-0 break-words text-sm font-semibold tabular-nums">
 
@@ -289,11 +338,13 @@ function ProductRow({
 
             {wholesale ? (
               <>
+
                 {price(product.wholesalePrice)}
 
                 <p className="mt-1 text-xs font-normal text-neutral-500">
                   MOQ {product.minimumOrderQuantity ?? "—"}
                 </p>
+
               </>
             ) : (
               <span className="text-xs font-normal text-neutral-500">
@@ -304,7 +355,7 @@ function ProductRow({
           </div>
         )}
 
-        {/* Stock Status — All Sellers */}
+        {/* Stock Status */}
         <div>
 
           <p className="mb-1 text-xs text-neutral-500 lg:hidden">
@@ -391,9 +442,7 @@ function ProductRow({
 
               <UpdateProductForm product={product} />
 
-              <ProductBuyersList
-                productId={product.id}
-              />
+              <ProductBuyersList productId={product.id} />
 
               <div className="border-t border-neutral-200 pt-4">
 
@@ -428,7 +477,9 @@ function ProductRow({
                       }
                     />
 
-                    <DeleteImageButton imageId={img.id} />
+                    <DeleteImageButton
+                      imageId={img.id}
+                    />
 
                   </div>
                 ))}
@@ -448,6 +499,463 @@ function ProductRow({
       </div>
 
     </article>
+  );
+}
+
+// =========================
+// WHOLESALE MARKET
+// =========================
+
+function WholesaleMarket({
+  buyerId,
+  supplierType,
+}) {
+  const [search, setSearch] = useState("");
+  const [categoryFilter, setCategoryFilter] =
+    useState("all");
+
+  // Fetch genuine wholesale products from backend
+  const {
+    currentData: data,
+    isLoading,
+    isFetching,
+    isError,
+    refetch,
+  } = useGetWholesaleProductsQuery(
+    { buyerId, supplierType },
+    {
+      refetchOnMountOrArgChange: true,
+    }
+  );
+
+  // Additional frontend supplier validation
+  const products = getEligibleWholesaleProducts(
+    data,
+    buyerId,
+    supplierType
+  );
+
+  // Get Product Category
+  const getCategory = (product) =>
+    PRODUCT_CATEGORIES.find(
+      (category) => category.value === product.category
+    ) ||
+    PRODUCT_CATEGORIES.find(
+      (category) => category.value === "other"
+    );
+
+  // Search and Category Filtering
+  const results = products.filter((product) => {
+    const application = product.seller?.sellerApplication;
+    const category = getCategory(product);
+
+    const text = [
+      product.name,
+      product.description,
+      application?.storeName,
+      category?.label,
+    ]
+      .join(" ")
+      .toLowerCase();
+
+    return (
+      text.includes(search.trim().toLowerCase()) &&
+      (
+        categoryFilter === "all" ||
+        category?.value === categoryFilter
+      )
+    );
+  });
+
+  const supplierLabel =
+    supplierType === "brand"
+      ? "brands"
+      : "wholesalers";
+
+  const clearFilters = () => {
+    setSearch("");
+    setCategoryFilter("all");
+  };
+
+  return (
+    <section
+      aria-labelledby="wholesale-market-heading"
+      aria-busy={isFetching}
+      className={panel + " overflow-hidden"}
+    >
+
+      {/* =========================
+          WHOLESALE MARKET HEADER
+      ========================== */}
+
+      <div className="flex flex-wrap items-start justify-between gap-4 border-b border-neutral-200 p-5 sm:p-6">
+
+        <div className="min-w-0">
+
+          <h2
+            id="wholesale-market-heading"
+            className="text-xl font-bold tracking-tight sm:text-2xl"
+          >
+            Wholesale Market
+          </h2>
+
+          <p className="mt-2 text-sm leading-relaxed text-neutral-500">
+            Browse bulk products from approved {supplierLabel}.
+          </p>
+
+        </div>
+
+        {/* Refresh Wholesale Market */}
+        <button
+          type="button"
+          aria-label="Refresh wholesale products"
+          className={outline}
+          onClick={() => refetch()}
+          disabled={isFetching}
+        >
+
+          <RefreshCw
+            size={16}
+            className={isFetching ? "animate-spin" : ""}
+          />
+
+          Refresh
+
+        </button>
+
+      </div>
+
+      {/* =========================
+          SEARCH & CATEGORY FILTER
+      ========================== */}
+
+      <div className="flex flex-col gap-3 border-b border-neutral-200 bg-neutral-50/70 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
+
+        {/* Wholesale Product Search */}
+        <label className="relative block w-full sm:max-w-xs">
+
+          <Search
+            size={16}
+            className="pointer-events-none absolute left-3 top-3 text-neutral-400"
+          />
+
+          <input
+            type="search"
+            aria-label="Search wholesale products or suppliers"
+            placeholder="Search product or supplier"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            className="h-10 w-full rounded-xl border border-neutral-200 bg-white pl-9 pr-3 text-sm focus:border-black focus:outline-none"
+          />
+
+        </label>
+
+        {/* Category Filtering */}
+        <select
+          aria-label="Filter wholesale product category"
+          value={categoryFilter}
+          onChange={(e) =>
+            setCategoryFilter(e.target.value)
+          }
+          className="h-10 w-full rounded-xl border border-neutral-200 bg-white px-3 text-sm sm:w-56"
+        >
+
+          <option value="all">
+            All Categories
+          </option>
+
+          {PRODUCT_CATEGORIES.map((category) => (
+            <option
+              key={category.value}
+              value={category.value}
+            >
+              {category.label}
+            </option>
+          ))}
+
+        </select>
+
+      </div>
+
+      {/* =========================
+          WHOLESALE LOADING STATE
+      ========================== */}
+
+      {isLoading || (isFetching && !data) ? (
+
+        <div
+          role="status"
+          className="flex flex-col items-center gap-3 py-20"
+        >
+
+          <RefreshCw
+            size={25}
+            className="animate-spin text-neutral-500"
+          />
+
+          <p className="text-sm text-neutral-500">
+            Loading wholesale products...
+          </p>
+
+        </div>
+
+      ) : isError ? (
+
+        /* Error State */
+        <div
+          role="alert"
+          className="space-y-4 px-5 py-16 text-center"
+        >
+
+          <p className="font-semibold">
+            Unable to load wholesale products.
+          </p>
+
+          <button
+            type="button"
+            onClick={() => refetch()}
+            className={outline}
+          >
+            Try Again
+          </button>
+
+        </div>
+
+      ) : results.length === 0 ? (
+
+        /* Empty State */
+        <div className="space-y-4 px-5 py-16 text-center">
+
+          <ShoppingBag
+            className="mx-auto text-neutral-400"
+            size={32}
+          />
+
+          <h3 className="font-bold">
+            {products.length
+              ? "No matching products"
+              : "No wholesale products available"}
+          </h3>
+
+          <p className="text-sm text-neutral-500">
+            {products.length
+              ? "Try changing your search or category."
+              : "New listings will appear when eligible suppliers enable wholesale."}
+          </p>
+
+          {products.length > 0 && (
+            <button
+              type="button"
+              onClick={clearFilters}
+              className={outline}
+            >
+              Clear Filters
+            </button>
+          )}
+
+        </div>
+
+      ) : (
+
+        /* =========================
+           WHOLESALE PRODUCTS GRID
+        ========================== */
+
+        <div className="p-4 sm:p-6">
+
+          {/* Product Count */}
+          <p
+            aria-live="polite"
+            className="mb-5 text-sm font-medium text-neutral-500"
+          >
+            Showing {results.length} of{" "}
+            {products.length} products
+          </p>
+
+          <div className="grid grid-cols-1 items-stretch gap-5 sm:grid-cols-2 lg:grid-cols-3">
+
+            {results.map((product) => {
+
+              const application =
+                product.seller?.sellerApplication;
+
+              const category = getCategory(product);
+
+              const stock = stockOf(product);
+
+              const moq = Number(
+                product.minimumOrderQuantity
+              );
+
+              const validMoq =
+                Number.isInteger(moq) && moq >= 2;
+
+              const name =
+                product.name || "Untitled product";
+
+              return (
+                <article
+                  key={product.id}
+                  className="group flex min-w-0 flex-col overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-sm transition-shadow hover:shadow-lg"
+                >
+
+                  {/* Wholesale Product Image */}
+                  <div className="grid aspect-[4/3] w-full place-items-center overflow-hidden border-b border-neutral-100 bg-neutral-50 p-4">
+
+                    <Photo
+                      src={product.images?.[0]?.image}
+                      alt={name}
+                    />
+
+                  </div>
+
+                  {/* Product Information */}
+                  <div className="flex flex-1 flex-col p-5">
+
+                    {/* Supplier Information */}
+                    <div className="mb-4 flex min-w-0 items-center gap-3">
+
+                      {/* Supplier Logo */}
+                      <div className="grid h-10 w-10 shrink-0 place-items-center overflow-hidden rounded-lg border border-neutral-200 bg-neutral-50 p-1">
+
+                        {application?.logo ? (
+
+                          <Photo
+                            src={application.logo}
+                            alt=""
+                          />
+
+                        ) : (
+
+                          <Store
+                            size={18}
+                            className="text-neutral-500"
+                          />
+
+                        )}
+
+                      </div>
+
+                      {/* Supplier Name & Business Type */}
+                      <div className="min-w-0">
+
+                        <p className="truncate text-sm font-semibold text-neutral-950">
+                          {application?.storeName || "Supplier"}
+                        </p>
+
+                        <p className="text-xs capitalize text-neutral-500">
+                          {application?.businessType}
+                        </p>
+
+                      </div>
+
+                    </div>
+
+                    {/* Product Category */}
+                    <p className="mb-1 text-xs font-medium text-neutral-500">
+                      {category?.label || "Other"}
+                    </p>
+
+                    {/* Product Name */}
+                    <h3 className="min-h-[3rem] break-words text-lg font-bold leading-6 text-neutral-950">
+                      {name}
+                    </h3>
+
+                    {/* Product Description */}
+                    <p className="mt-2 min-h-[2.5rem] line-clamp-2 text-sm leading-5 text-neutral-500">
+                      {product.description ||
+                        "No description provided."}
+                    </p>
+
+                    {/* Wholesale Unit Price */}
+                    <div className="mt-5 rounded-xl bg-neutral-950 p-4 text-white">
+
+                      <p className="text-xs font-medium text-neutral-400">
+                        Wholesale Price / Unit
+                      </p>
+
+                      <p className="mt-1 break-words text-2xl font-bold tabular-nums">
+                        {price(product.wholesalePrice)}
+                      </p>
+
+                    </div>
+
+                    {/* MOQ & Available Stock */}
+                    <dl className="mt-4 grid grid-cols-2 gap-3 rounded-xl border border-neutral-200 bg-neutral-50 p-3">
+
+                      {/* Minimum Order Quantity */}
+                      <div className="min-w-0">
+
+                        <dt className="text-xs text-neutral-500">
+                          MOQ
+                        </dt>
+
+                        <dd className="mt-1 break-words text-sm font-bold">
+                          {validMoq
+                            ? money.format(moq) + " units"
+                            : "Not set"}
+                        </dd>
+
+                      </div>
+
+                      {/* Stock */}
+                      <div className="min-w-0">
+
+                        <dt className="text-xs text-neutral-500">
+                          Available Stock
+                        </dt>
+
+                        <dd className="mt-1 break-words text-sm font-bold">
+                          {stock === null
+                            ? "Not set"
+                            : money.format(stock)}
+                        </dd>
+
+                      </div>
+
+                    </dl>
+
+                    {/* Wholesale Availability Status */}
+                    {stock === 0 ||
+                    (
+                      stock !== null &&
+                      validMoq &&
+                      stock < moq
+                    ) ? (
+
+                      <p className="mt-4 border-t border-neutral-100 pt-3 text-xs font-medium text-amber-800">
+                        {stock === 0
+                          ? "Sold out"
+                          : "Available stock is below MOQ"}
+                      </p>
+
+                    ) : stock === null || !validMoq ? (
+
+                      <p className="mt-4 border-t border-neutral-100 pt-3 text-xs text-neutral-500">
+                        Bulk availability not confirmed
+                      </p>
+
+                    ) : (
+
+                      <p className="mt-4 border-t border-neutral-100 pt-3 text-xs font-semibold text-emerald-700">
+                        Available for bulk orders
+                      </p>
+
+                    )}
+
+                  </div>
+
+                </article>
+              );
+            })}
+
+          </div>
+
+        </div>
+
+      )}
+
+    </section>
   );
 }
 
@@ -474,7 +982,8 @@ export default function SellerDashboard() {
   );
 
   // =========================
-  // BUSINESS TYPE VALIDATION
+  // WHOLESALE SELLING VALIDATION
+  // BRAND & WHOLESALER ONLY
   // =========================
 
   const canSellWholesale =
@@ -484,7 +993,23 @@ export default function SellerDashboard() {
       user?.businessType === "wholesaler"
     );
 
+  // =========================
+  // WHOLESALE BUYING VALIDATION
+  // WHOLESALER & RETAILER ONLY
+  // =========================
+
+  const supplierType = getSupplierType(user);
+
+  const canBuyWholesale = Boolean(supplierType);
+
+  // Dashboard Navigation
   const [view, setView] = useState("Inventory");
+
+  const activeView =
+    view === "Wholesale Market" && !canBuyWholesale
+      ? "Inventory"
+      : view;
+
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState("all");
 
@@ -520,7 +1045,7 @@ export default function SellerDashboard() {
     0
   );
 
-  // Prevent retailers from using wholesale filter
+  // Prevent retailers from using wholesale selling filter
   const activeFilter =
     !canSellWholesale && filter === "wholesale"
       ? "all"
@@ -618,23 +1143,33 @@ export default function SellerDashboard() {
               <button
                 type="button"
                 onClick={
-                  view === "New product"
+                  activeView === "New product"
                     ? () => setView("Inventory")
                     : openCreate
                 }
                 className="inline-flex items-center gap-2 rounded-xl bg-neutral-950 px-5 py-3 text-sm font-semibold text-white transition hover:bg-neutral-800"
               >
 
-                {view === "New product" ? (
+                {activeView === "New product" ? (
+
                   <>
+
                     <X size={16} />
+
                     Close Form
+
                   </>
+
                 ) : (
+
                   <>
+
                     <Plus size={17} />
+
                     Add Product
+
                   </>
+
                 )}
 
               </button>
@@ -793,7 +1328,14 @@ export default function SellerDashboard() {
 
             {[
               ["Inventory", Package],
+
+              // Wholesalers and Retailers only
+              ...(canBuyWholesale
+                ? [["Wholesale Market", ShoppingBag]]
+                : []),
+
               ["Orders", ClipboardList],
+
               ["New product", Plus],
             ].map(([label, Icon]) => (
 
@@ -801,7 +1343,9 @@ export default function SellerDashboard() {
                 key={label}
                 type="button"
                 aria-current={
-                  view === label ? "page" : undefined
+                  activeView === label
+                    ? "page"
+                    : undefined
                 }
                 onClick={() => {
                   if (label === "Orders") {
@@ -817,7 +1361,7 @@ export default function SellerDashboard() {
                 className={
                   "flex shrink-0 items-center gap-2 border-b-2 pb-3 text-sm font-semibold transition " +
                   (
-                    view === label
+                    activeView === label
                       ? "border-black text-black"
                       : "border-transparent text-neutral-500 hover:text-black"
                   )
@@ -839,7 +1383,7 @@ export default function SellerDashboard() {
           ========================== */}
 
           <section
-            hidden={view !== "Inventory"}
+            hidden={activeView !== "Inventory"}
             className={panel}
             aria-busy={isFetching}
           >
@@ -1048,11 +1592,26 @@ export default function SellerDashboard() {
           </section>
 
           {/* =========================
+              WHOLESALE PURCHASING TAB
+          ========================== */}
+
+          {canBuyWholesale &&
+            activeView === "Wholesale Market" && (
+
+              <WholesaleMarket
+                key={String(user.id) + ":" + supplierType}
+                buyerId={user.id}
+                supplierType={supplierType}
+              />
+
+            )}
+
+          {/* =========================
               CREATE PRODUCT TAB
           ========================== */}
 
           <section
-            hidden={view !== "New product"}
+            hidden={activeView !== "New product"}
             className={panel + " p-5 sm:p-8"}
           >
 
@@ -1069,7 +1628,7 @@ export default function SellerDashboard() {
           ========================== */}
 
           <section
-            hidden={view !== "Orders"}
+            hidden={activeView !== "Orders"}
             className={
               panel +
               " min-w-0 overflow-x-auto p-5 sm:p-8"
