@@ -7,6 +7,17 @@ import Navbar from "./Navbar";
 import { FaSearch } from "react-icons/fa";
 
 import {
+  FiHeadphones,
+  FiWatch,
+  FiSpeaker,
+  FiBatteryCharging,
+  FiSmartphone,
+  FiMonitor,
+} from "react-icons/fi";
+
+import { PRODUCT_CATEGORIES } from "../../constants/productCategories";
+
+import {
   Truck,
   ShieldCheck,
   Star,
@@ -21,6 +32,21 @@ import {
 } from "lucide-react";
 
 import ProductScene3D from "./ProductScene3D";
+
+// Category Icons
+const categoryIcons = {
+  personal_audio: FiHeadphones,
+  smart_wearables: FiWatch,
+  speakers: FiSpeaker,
+  power_and_charging: FiBatteryCharging,
+  mobile_accessories: FiSmartphone,
+  computer_accessories: FiMonitor,
+};
+
+// Only six featured categories
+const featuredCategories = PRODUCT_CATEGORIES.filter(
+  (category) => categoryIcons[category.value]
+);
 
 const HomePage = () => {
   const [searchTerm, setSearchTerm] = useState("");
@@ -62,13 +88,15 @@ const HomePage = () => {
     }
   };
 
-  // Only brands and retailers appear in the public marketplace.
+  // Only brands and retailers appear in public marketplace
   const filteredProducts = products.filter(
     (product) =>
       ["brand", "retailer"].includes(
         product.seller?.sellerApplication?.businessType
       ) &&
-      product.name.toLowerCase().includes(searchTerm.toLowerCase())
+      product.name.toLowerCase().includes(
+        searchTerm.toLowerCase()
+      )
   );
 
   // Animation System Variants
@@ -149,16 +177,16 @@ const HomePage = () => {
             : { opacity: 0, y: 30 }
         }
         transition={{ duration: 0.6 }}
-        className="text-center mb-12"
+        className="mb-12 text-center"
       >
-        <h2 className="text-3xl md:text-5xl font-black tracking-tight text-gray-900 mb-4">
+        <h2 className="mb-4 text-3xl font-black tracking-tight text-gray-900 md:text-5xl">
           {title}
         </h2>
 
-        <div className="w-20 h-1.5 bg-gray-600 mx-auto rounded-full mb-4" />
+        <div className="mx-auto mb-4 h-1.5 w-20 rounded-full bg-gray-600" />
 
         {subtitle && (
-          <p className="text-gray-500 text-lg max-w-xl mx-auto">
+          <p className="mx-auto max-w-xl text-lg text-gray-500">
             {subtitle}
           </p>
         )}
@@ -180,19 +208,19 @@ const HomePage = () => {
           HERO SECTION
       ========================== */}
 
-      <section className="relative min-h-[90vh] flex items-center bg-black text-white overflow-hidden pt-20">
+      <section className="relative flex min-h-[90vh] items-center overflow-hidden bg-black pt-20 text-white">
 
         {/* Background */}
-        <div className="absolute inset-0 pointer-events-none">
+        <div className="pointer-events-none absolute inset-0">
 
           {/* Top Right Glow */}
-          <div className="absolute -top-40 -right-40 w-[500px] h-[500px] rounded-full bg-blue-600/20 blur-[140px]" />
+          <div className="absolute -right-40 -top-40 h-[500px] w-[500px] rounded-full bg-blue-600/20 blur-[140px]" />
 
           {/* Bottom Left Glow */}
-          <div className="absolute -bottom-40 -left-40 w-[500px] h-[500px] rounded-full bg-purple-600/15 blur-[140px]" />
+          <div className="absolute -bottom-40 -left-40 h-[500px] w-[500px] rounded-full bg-purple-600/15 blur-[140px]" />
 
           {/* Center Glow */}
-          <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[350px] h-[350px] rounded-full bg-white/[0.03] blur-[100px]" />
+          <div className="absolute left-1/2 top-1/2 h-[350px] w-[350px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-white/[0.03] blur-[100px]" />
 
           {/* Subtle Grid */}
           <div
@@ -219,16 +247,16 @@ const HomePage = () => {
         </div>
 
         {/* Hero Content */}
-        <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full py-16 md:py-24">
+        <div className="relative z-10 mx-auto w-full max-w-7xl px-4 py-16 sm:px-6 md:py-24 lg:px-8">
 
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-center">
+          <div className="grid grid-cols-1 items-center gap-12 lg:grid-cols-12 lg:gap-16">
 
             {/* Left Content */}
             <motion.div
               initial={{ opacity: 0, x: -40 }}
               animate={{ opacity: 1, x: 0 }}
               transition={{ duration: 0.7 }}
-              className="lg:col-span-6 text-center lg:text-left"
+              className="text-center lg:col-span-6 lg:text-left"
             >
 
               {/* Badge */}
@@ -236,29 +264,29 @@ const HomePage = () => {
                 initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: 0.2 }}
-                className="inline-flex items-center gap-2 px-4 py-2 mb-6 rounded-full bg-white/[0.04] border border-white/10 text-sm text-gray-300 backdrop-blur-md"
+                className="mb-6 inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] px-4 py-2 text-sm text-gray-300 backdrop-blur-md"
               >
-                <span className="w-2 h-2 rounded-full bg-blue-500 shadow-[0_0_12px_rgba(59,130,246,0.9)]" />
+                <span className="h-2 w-2 rounded-full bg-blue-500 shadow-[0_0_12px_rgba(59,130,246,0.9)]" />
 
                 The Tech Accessories Marketplace
               </motion.div>
 
               {/* Heading */}
-              <h1 className="text-4xl sm:text-5xl md:text-6xl xl:text-7xl font-black tracking-tight leading-[0.95]">
+              <h1 className="text-4xl font-black leading-[0.95] tracking-tight sm:text-5xl md:text-6xl xl:text-7xl">
                 Discover Your Next
 
                 <br />
 
-                <span className="text-transparent bg-clip-text bg-gradient-to-r from-white via-gray-300 to-gray-500">
+                <span className="bg-gradient-to-r from-white via-gray-300 to-gray-500 bg-clip-text text-transparent">
                   Unbeatable Deal.
                 </span>
               </h1>
 
               {/* Description */}
-              <p className="mt-7 text-base sm:text-lg text-gray-400 max-w-xl mx-auto lg:mx-0 leading-relaxed">
+              <p className="mx-auto mt-7 max-w-xl text-base leading-relaxed text-gray-400 sm:text-lg lg:mx-0">
                 Welcome to{" "}
 
-                <span className="text-white font-semibold">
+                <span className="font-semibold text-white">
                   PriceTag
                 </span>
 
@@ -269,7 +297,7 @@ const HomePage = () => {
               </p>
 
               {/* Action Buttons */}
-              <div className="flex flex-col sm:flex-row gap-4 justify-center lg:justify-start mt-8">
+              <div className="mt-8 flex flex-col justify-center gap-4 sm:flex-row lg:justify-start">
 
                 {/* Explore Products */}
                 <motion.button
@@ -278,7 +306,7 @@ const HomePage = () => {
                   onClick={() =>
                     handleScrollToSection("featured-products")
                   }
-                  className="px-8 py-4 bg-white text-black rounded-xl font-semibold shadow-[0_0_30px_rgba(255,255,255,0.12)] hover:shadow-[0_0_40px_rgba(255,255,255,0.2)] hover:bg-gray-100 transition-all duration-300"
+                  className="rounded-xl bg-white px-8 py-4 font-semibold text-black shadow-[0_0_30px_rgba(255,255,255,0.12)] transition-all duration-300 hover:bg-gray-100 hover:shadow-[0_0_40px_rgba(255,255,255,0.2)]"
                 >
                   Explore Products
                 </motion.button>
@@ -290,7 +318,7 @@ const HomePage = () => {
                   onClick={() =>
                     handleScrollToSection("explore-stores")
                   }
-                  className="px-8 py-4 bg-white/[0.05] text-white rounded-xl font-semibold border border-white/10 backdrop-blur-md hover:bg-white/[0.1] hover:border-white/20 transition-all duration-300"
+                  className="rounded-xl border border-white/10 bg-white/[0.05] px-8 py-4 font-semibold text-white backdrop-blur-md transition-all duration-300 hover:border-white/20 hover:bg-white/[0.1]"
                 >
                   Explore Stores
                 </motion.button>
@@ -298,7 +326,7 @@ const HomePage = () => {
               </div>
 
               {/* Trust Indicators */}
-              <div className="flex flex-wrap items-center justify-center lg:justify-start gap-6 mt-10 text-sm text-gray-500">
+              <div className="mt-10 flex flex-wrap items-center justify-center gap-6 text-sm text-gray-500 lg:justify-start">
 
                 <div className="flex items-center gap-2">
                   <Check
@@ -335,17 +363,17 @@ const HomePage = () => {
               initial={{ opacity: 0, scale: 0.92 }}
               animate={{ opacity: 1, scale: 1 }}
               transition={{ duration: 0.8, delay: 0.2 }}
-              className="lg:col-span-6 w-full max-w-xl mx-auto"
+              className="mx-auto w-full max-w-xl lg:col-span-6"
             >
               <div className="relative">
 
                 {/* Glow */}
-                <div className="absolute -inset-6 bg-gradient-to-r from-blue-600/20 via-purple-600/10 to-white/5 blur-[60px] rounded-full" />
+                <div className="absolute -inset-6 rounded-full bg-gradient-to-r from-blue-600/20 via-purple-600/10 to-white/5 blur-[60px]" />
 
                 {/* 3D Container */}
-                <div className="relative p-2 rounded-3xl bg-white/[0.04] border border-white/10 backdrop-blur-xl shadow-[0_0_80px_rgba(255,255,255,0.06)]">
+                <div className="relative rounded-3xl border border-white/10 bg-white/[0.04] p-2 shadow-[0_0_80px_rgba(255,255,255,0.06)] backdrop-blur-xl">
 
-                  <div className="relative rounded-2xl overflow-hidden aspect-square sm:aspect-[4/3] lg:aspect-square bg-zinc-950 cursor-grab active:cursor-grabbing">
+                  <div className="relative aspect-square cursor-grab overflow-hidden rounded-2xl bg-zinc-950 active:cursor-grabbing sm:aspect-[4/3] lg:aspect-square">
 
                     <ProductScene3D />
 
@@ -359,12 +387,84 @@ const HomePage = () => {
       </section>
 
       {/* =========================
+          PRODUCT CATEGORIES
+      ========================== */}
+
+      <section
+        id="explore-categories"
+        aria-labelledby="categories-heading"
+        className="w-full border-b border-gray-100 bg-white py-16 sm:py-24"
+      >
+        <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
+
+          {/* Category Section Header */}
+          <div className="mx-auto mb-9 max-w-2xl text-center sm:mb-12">
+
+            <h2
+              id="categories-heading"
+              className="text-3xl font-black tracking-tight text-gray-950 sm:text-4xl md:text-5xl"
+            >
+              Shop by Category
+            </h2>
+
+            <div className="mx-auto mt-4 h-1 w-14 rounded-full bg-gray-900" />
+
+            <p className="mt-4 text-sm leading-relaxed text-gray-500 sm:text-base">
+              Find the right accessories for your everyday tech.
+            </p>
+
+          </div>
+
+          {/* Responsive Category Grid */}
+          <div className="grid w-full auto-rows-fr grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-5 lg:gap-6">
+
+            {featuredCategories.map((category) => {
+
+              const Icon = categoryIcons[category.value];
+
+              return (
+                <Link
+                  key={category.value}
+                  to={`/category/${category.value}`}
+                  className="group relative flex h-full min-w-0 flex-col items-center justify-center rounded-2xl border border-gray-200 bg-gray-50/70 px-3 py-6 text-center shadow-sm transition-all duration-200 hover:border-gray-900 hover:bg-white hover:shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gray-900 focus-visible:ring-offset-2 sm:px-6 sm:py-9 motion-safe:hover:-translate-y-1"
+                >
+
+                  {/* Navigation Icon */}
+                  <ArrowUpRight
+                    aria-hidden="true"
+                    className="absolute right-3 top-3 h-4 w-4 text-gray-400 transition-colors group-hover:text-gray-950 sm:right-4 sm:top-4"
+                  />
+
+                  {/* Category Icon */}
+                  <span className="mb-4 flex h-14 w-14 shrink-0 items-center justify-center rounded-xl border border-gray-200 bg-white text-gray-900 transition-colors group-hover:border-gray-900 group-hover:bg-gray-900 group-hover:text-white sm:h-20 sm:w-20 sm:rounded-2xl">
+
+                    <Icon
+                      aria-hidden="true"
+                      className="h-7 w-7 sm:h-9 sm:w-9"
+                    />
+
+                  </span>
+
+                  {/* Category Name */}
+                  <h3 className="flex min-h-[2.75rem] w-full items-center justify-center break-words text-sm font-bold leading-tight tracking-tight text-gray-950 sm:min-h-[3rem] sm:text-lg">
+                    {category.label}
+                  </h3>
+
+                </Link>
+              );
+            })}
+
+          </div>
+        </div>
+      </section>
+
+      {/* =========================
           FEATURED PRODUCTS
       ========================== */}
 
       <section
         id="featured-products"
-        className="py-24 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8"
+        className="mx-auto max-w-7xl px-4 py-24 sm:px-6 lg:px-8"
       >
         <AnimatedSectionHeader
           title="Featured Collection"
@@ -373,11 +473,11 @@ const HomePage = () => {
 
         {/* Loading State */}
         {isLoading ? (
-          <div className="flex flex-col items-center justify-center py-24 space-y-4">
+          <div className="flex flex-col items-center justify-center space-y-4 py-24">
 
-            <div className="w-12 h-12 border-4 border-blue-600 border-t-transparent rounded-full animate-spin" />
+            <div className="h-12 w-12 animate-spin rounded-full border-4 border-blue-600 border-t-transparent" />
 
-            <p className="text-gray-500 font-medium">
+            <p className="font-medium text-gray-500">
               Querying catalog inventory...
             </p>
 
@@ -390,10 +490,10 @@ const HomePage = () => {
               <motion.div
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
-                className="text-center py-20 bg-white rounded-2xl border border-gray-100 shadow-sm max-w-md mx-auto"
+                className="mx-auto max-w-md rounded-2xl border border-gray-100 bg-white py-20 text-center shadow-sm"
               >
 
-                <span className="text-4xl flex justify-center mb-3">
+                <span className="mb-3 flex justify-center text-4xl">
                   <FaSearch />
                 </span>
 
@@ -401,7 +501,7 @@ const HomePage = () => {
                   No Match Found
                 </h3>
 
-                <p className="text-gray-500 mt-1 px-4">
+                <p className="mt-1 px-4 text-gray-500">
                   We couldn't track items matching "{searchTerm}".
                   Try checking your spelling context.
                 </p>
@@ -415,7 +515,7 @@ const HomePage = () => {
                 initial="hidden"
                 whileInView="visible"
                 viewport={{ once: true, margin: "-100px" }}
-                className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 items-stretch"
+                className="grid grid-cols-1 items-stretch gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
               >
                 {filteredProducts.map((product) => {
 
@@ -427,27 +527,27 @@ const HomePage = () => {
                       key={product.id}
                       variants={cardVariants}
                       onClick={handleActionClick}
-                      className="group bg-white rounded-2xl border border-slate-200/80 hover:border-slate-300 shadow-sm hover:shadow-2xl transition-all duration-300 flex flex-col overflow-hidden relative cursor-pointer"
+                      className="group relative flex cursor-pointer flex-col overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm transition-all duration-300 hover:border-slate-300 hover:shadow-2xl"
                     >
 
                       {/* Product Image */}
-                      <div className="relative aspect-square w-full bg-slate-50 overflow-hidden">
+                      <div className="relative aspect-square w-full overflow-hidden bg-slate-50">
 
                         {image ? (
                           <img
                             src={image}
                             alt={product.name}
-                            className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
+                            className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
                             loading="lazy"
                             onError={(e) => {
                               e.target.src =
-                                "data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMzAwIiBoZWlnaHQ9IjMwMCIgdmlld0JveD0iMCAwIDMwMCAzMDAiIGZpbGx9bm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48cmVjdCB3aWR0aD0iMzAwIiBoZWlnaHQ9IjMwMCIgZmlsbD0iI0YzRjRGNiIvPjwvc3ZnPg==";
+                                "data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMzAwIiBoZWlnaHQ9IjMwMCIgdmlld0JveD0iMCAwIDMwMCAzMDAiIGZpbGw9Im5vbmUiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+PHJlY3Qgd2lkdGg9IjMwMCIgaGVpZ2h0PSIzMDAiIGZpbGw9IiNGM0Y0RjYiLz48L3N2Zz4=";
                             }}
                           />
                         ) : (
-                          <div className="w-full h-full flex items-center justify-center">
+                          <div className="flex h-full w-full items-center justify-center">
 
-                            <span className="text-xs text-slate-400 font-medium uppercase tracking-wide">
+                            <span className="text-xs font-medium uppercase tracking-wide text-slate-400">
                               No Image Available
                             </span>
 
@@ -455,12 +555,12 @@ const HomePage = () => {
                         )}
 
                         {/* Image Overlay */}
-                        <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
+                        <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100" />
 
                         {/* Hover Action */}
-                        <div className="absolute inset-x-0 bottom-0 p-4 translate-y-4 opacity-0 group-hover:translate-y-0 group-hover:opacity-100 transition-all duration-300">
+                        <div className="absolute inset-x-0 bottom-0 translate-y-4 p-4 opacity-0 transition-all duration-300 group-hover:translate-y-0 group-hover:opacity-100">
 
-                          <div className="flex w-full items-center justify-center gap-2 py-3 bg-white/95 backdrop-blur-sm text-slate-900 rounded-xl text-sm font-bold text-center shadow-lg">
+                          <div className="flex w-full items-center justify-center gap-2 rounded-xl bg-white/95 py-3 text-center text-sm font-bold text-slate-900 shadow-lg backdrop-blur-sm">
 
                             {isLoggedIn
                               ? "View Specifications"
@@ -478,32 +578,32 @@ const HomePage = () => {
                       </div>
 
                       {/* Product Information */}
-                      <div className="p-5 flex flex-col flex-1">
+                      <div className="flex flex-1 flex-col p-5">
 
                         {/* Store Name */}
-                        <p className="text-xs font-semibold uppercase tracking-wider text-slate-500 mb-2">
+                        <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-slate-500">
                           {product.seller?.sellerApplication
                             ?.storeName || "PriceTag"}
                         </p>
 
                         {/* Product Name */}
-                        <h3 className="text-lg font-bold text-slate-900 leading-snug line-clamp-1 group-hover:text-slate-600 transition-colors duration-200">
+                        <h3 className="line-clamp-1 text-lg font-bold leading-snug text-slate-900 transition-colors duration-200 group-hover:text-slate-600">
                           {product.name}
                         </h3>
 
                         {/* Product Description */}
                         {product.description && (
-                          <p className="mt-2 text-sm text-slate-500 leading-relaxed line-clamp-2">
+                          <p className="mt-2 line-clamp-2 text-sm leading-relaxed text-slate-500">
                             {product.description}
                           </p>
                         )}
 
                         {/* Bottom Product Details */}
-                        <div className="mt-auto pt-5 flex items-center justify-between gap-3">
+                        <div className="mt-auto flex items-center justify-between gap-3 pt-5">
 
                           {/* Price */}
                           <div>
-                            <p className="text-xs text-slate-400 font-medium mb-1">
+                            <p className="mb-1 text-xs font-medium text-slate-400">
                               Price
                             </p>
 
@@ -513,7 +613,7 @@ const HomePage = () => {
                           </div>
 
                           {/* Buy Button */}
-                          <span className="inline-flex items-center justify-center px-4 py-2.5 rounded-xl bg-slate-900 text-white text-xs font-bold group-hover:bg-black transition-colors duration-300">
+                          <span className="inline-flex items-center justify-center rounded-xl bg-slate-900 px-4 py-2.5 text-xs font-bold text-white transition-colors duration-300 group-hover:bg-black">
                             Buy Now
                           </span>
 
@@ -606,7 +706,7 @@ const HomePage = () => {
                     {store.storeName || "PriceTag"}
                   </h3>
 
-                  {/* Business Type - Brand / Retailer */}
+                  {/* Business Type */}
                   <p className="mt-1 text-xs font-medium capitalize text-gray-500">
                     {store.businessType}
                   </p>
@@ -658,9 +758,9 @@ const HomePage = () => {
 
       <section
         id="why-choose-myshop"
-        className="py-24 bg-white"
+        className="bg-white py-24"
       >
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
 
           {/* Section Header */}
           <motion.div
@@ -777,7 +877,7 @@ const HomePage = () => {
 
               <Link
                 to="/"
-                className="inline-flex items-center gap-3 group"
+                className="group inline-flex items-center gap-3"
               >
                 <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-white text-black transition-all duration-300 group-hover:scale-105 group-hover:shadow-[0_0_25px_rgba(255,255,255,0.2)]">
 
@@ -802,7 +902,7 @@ const HomePage = () => {
                 <a
                   href="#"
                   aria-label="Facebook"
-                  className="flex h-9 w-9 items-center justify-center rounded-lg text-gray-400 transition-all duration-300 hover:bg-white/10 hover:text-white hover:-translate-y-0.5"
+                  className="flex h-9 w-9 items-center justify-center rounded-lg text-gray-400 transition-all duration-300 hover:-translate-y-0.5 hover:bg-white/10 hover:text-white"
                 >
                   <Facebook className="h-4 w-4" />
                 </a>
@@ -810,7 +910,7 @@ const HomePage = () => {
                 <a
                   href="#"
                   aria-label="Twitter"
-                  className="flex h-9 w-9 items-center justify-center rounded-lg text-gray-400 transition-all duration-300 hover:bg-white/10 hover:text-white hover:-translate-y-0.5"
+                  className="flex h-9 w-9 items-center justify-center rounded-lg text-gray-400 transition-all duration-300 hover:-translate-y-0.5 hover:bg-white/10 hover:text-white"
                 >
                   <Twitter className="h-4 w-4" />
                 </a>
@@ -818,7 +918,7 @@ const HomePage = () => {
                 <a
                   href="#"
                   aria-label="Instagram"
-                  className="flex h-9 w-9 items-center justify-center rounded-lg text-gray-400 transition-all duration-300 hover:bg-white/10 hover:text-white hover:-translate-y-0.5"
+                  className="flex h-9 w-9 items-center justify-center rounded-lg text-gray-400 transition-all duration-300 hover:-translate-y-0.5 hover:bg-white/10 hover:text-white"
                 >
                   <Instagram className="h-4 w-4" />
                 </a>
@@ -826,7 +926,7 @@ const HomePage = () => {
                 <a
                   href="#"
                   aria-label="LinkedIn"
-                  className="flex h-9 w-9 items-center justify-center rounded-lg text-gray-400 transition-all duration-300 hover:bg-white/10 hover:text-white hover:-translate-y-0.5"
+                  className="flex h-9 w-9 items-center justify-center rounded-lg text-gray-400 transition-all duration-300 hover:-translate-y-0.5 hover:bg-white/10 hover:text-white"
                 >
                   <Linkedin className="h-4 w-4" />
                 </a>

@@ -21,6 +21,7 @@ import AdminDashboard from "./component/admin/AdminDashboard"
 import OAuthSuccess from './pages/OAuthSuccess'
 import StorePage from './component/customer/StorePage'
 import 'react-toastify/dist/ReactToastify.css'
+import CategoryPage from './component/customer/CategoryPage';
 function App() {
   
 
@@ -44,6 +45,10 @@ function App() {
     <Route path="/become-seller" element={<BecomeSeller/>}/>
     <Route path="/admin-dashboard" element={<AdminDashboard/>}/>
      <Route path="/oauth-success" element={<OAuthSuccess/>} />
+     <Route
+  path="/category/:categoryName"
+  element={<CategoryPage />}
+/>
         <Route path="/oauth-success/*" element={<OAuthSuccess/>} />
         <Route
   path="/store/:sellerId"
