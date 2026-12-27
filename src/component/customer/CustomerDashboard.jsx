@@ -37,7 +37,7 @@ import "swiper/css/effect-coverflow";
 
 import { Tag, ArrowUpRight } from "lucide-react";
 import { toast } from "react-toastify";
-import { PRODUCT_CATEGORIES } from "../../constants/productCategories";
+import { PRODUCT_CATEGORIES } from "../../component/seller/ProductCategory";
 
 // =========================
 // CATEGORY ICONS
