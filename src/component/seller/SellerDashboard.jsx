@@ -511,6 +511,7 @@ function WholesaleMarket({
   supplierType,
 }) {
   const navigate = useNavigate();
+
   const [search, setSearch] = useState("");
   const [categoryFilter, setCategoryFilter] =
     useState("all");
@@ -576,6 +577,13 @@ function WholesaleMarket({
   const clearFilters = () => {
     setSearch("");
     setCategoryFilter("all");
+  };
+
+  // Navigate to wholesale product detail page
+  const handleViewProduct = (productId) => {
+    console.log("Opening wholesale product:", productId);
+
+    navigate(`/wholesale-product/${productId}`);
   };
 
   return (
@@ -795,12 +803,16 @@ function WholesaleMarket({
                 product.name || "Untitled product";
 
               return (
+
                 <article
                   key={product.id}
-                  className="group flex min-w-0 flex-col overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-sm transition-shadow hover:shadow-lg"
+                  className="group flex h-full min-w-0 flex-col overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-sm transition-all duration-300 hover:border-neutral-300 hover:shadow-lg"
                 >
 
-                  {/* Wholesale Product Image */}
+                  {/* =========================
+                      WHOLESALE PRODUCT IMAGE
+                  ========================== */}
+
                   <div className="grid aspect-[4/3] w-full place-items-center overflow-hidden border-b border-neutral-100 bg-neutral-50 p-4">
 
                     <Photo
@@ -810,7 +822,10 @@ function WholesaleMarket({
 
                   </div>
 
-                  {/* Product Information */}
+                  {/* =========================
+                      PRODUCT INFORMATION
+                  ========================== */}
+
                   <div className="flex flex-1 flex-col p-5">
 
                     {/* Supplier Information */}
@@ -858,17 +873,20 @@ function WholesaleMarket({
                     </p>
 
                     {/* Product Name */}
-                    <h3 className="min-h-[3rem] break-words text-lg font-bold leading-6 text-neutral-950">
+                    <h3 className="h-[3rem] line-clamp-2 break-words text-lg font-bold leading-6 text-neutral-950">
                       {name}
                     </h3>
 
                     {/* Product Description */}
-                    <p className="mt-2 min-h-[2.5rem] line-clamp-2 text-sm leading-5 text-neutral-500">
+                    <p className="mt-2 h-[2.5rem] line-clamp-2 text-sm leading-5 text-neutral-500">
                       {product.description ||
                         "No description provided."}
                     </p>
 
-                    {/* Wholesale Unit Price */}
+                    {/* =========================
+                        WHOLESALE UNIT PRICE
+                    ========================== */}
+
                     <div className="mt-5 rounded-xl bg-neutral-950 p-4 text-white">
 
                       <p className="text-xs font-medium text-neutral-400">
@@ -899,7 +917,7 @@ function WholesaleMarket({
 
                       </div>
 
-                      {/* Stock */}
+                      {/* Available Stock */}
                       <div className="min-w-0">
 
                         <dt className="text-xs text-neutral-500">
@@ -916,55 +934,75 @@ function WholesaleMarket({
 
                     </dl>
 
-                    {/* Wholesale Availability Status */}
-                    {stock === 0 ||
-                    (
-                      stock !== null &&
-                      validMoq &&
-                      stock < moq
-                    ) ? (
+                    {/* =========================
+                        WHOLESALE AVAILABILITY
+                    ========================== */}
 
-                      <p className="mt-4 border-t border-neutral-100 pt-3 text-xs font-medium text-amber-800">
-                        {stock === 0
-                          ? "Sold out"
-                          : "Available stock is below MOQ"}
-                      </p>
+                    <div className="mt-4 border-t border-neutral-100 pt-3">
 
-                    ) : stock === null || !validMoq ? (
+                      {stock === 0 ||
+                      (
+                        stock !== null &&
+                        validMoq &&
+                        stock < moq
+                      ) ? (
 
-                      <p className="mt-4 border-t border-neutral-100 pt-3 text-xs text-neutral-500">
-                        Bulk availability not confirmed
-                      </p>
+                        <p className="min-h-[2rem] text-xs font-medium text-amber-800">
+                          {stock === 0
+                            ? "Sold out"
+                            : "Available stock is below MOQ"}
+                        </p>
 
-                    ) : (
+                      ) : stock === null || !validMoq ? (
 
-                      <p className="mt-4 border-t border-neutral-100 pt-3 text-xs font-semibold text-emerald-700">
-                        Available for bulk orders
-                      </p>
+                        <p className="min-h-[2rem] text-xs font-medium text-neutral-500">
+                          Bulk availability not confirmed
+                        </p>
 
-                    )}
-                    {/* View Wholesale Product Button */}
-<div className="mt-auto pt-5">
+                      ) : (
 
-  <button
-    type="button"
-    onClick={() =>
-      navigate(`/wholesale-product/${product.id}`)
-    }
-    className="flex w-full items-center justify-center gap-2 rounded-xl bg-neutral-950 px-4 py-3 text-sm font-semibold text-white transition-all duration-300 hover:bg-neutral-800 active:scale-[0.98]"
-  >
-    <ShoppingBag size={16} />
+                        <p className="min-h-[2rem] text-xs font-semibold text-emerald-700">
+                          Available for bulk orders
+                        </p>
 
-    View Product Details
+                      )}
 
-  </button>
+                    </div>
 
-</div>
+                    {/* =========================
+                        VIEW PRODUCT BUTTON
+                    ========================== */}
+
+                    <div className="mt-auto pt-4">
+
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleViewProduct(product.id);
+                        }}
+                        className="group/button flex w-full cursor-pointer items-center justify-between gap-3 rounded-xl bg-neutral-950 px-4 py-3.5 text-sm font-semibold text-white shadow-sm transition-all duration-300 hover:bg-neutral-800 active:scale-[0.98] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-950"
+                      >
+
+                        <span>
+                          View Product
+                        </span>
+
+                        <ArrowRight
+                          size={18}
+                          className="shrink-0 transition-transform duration-300 group-hover/button:translate-x-1"
+                        />
+
+                      </button>
+
+                    </div>
 
                   </div>
 
                 </article>
+
               );
+
             })}
 
           </div>
