@@ -20,7 +20,7 @@ import {
 import { useGetCurrentUserQuery } from "../../feature/user/userApi";
 import { useGetWholesaleProductsQuery } from "../../feature/product/productApi";
 import { addToCart } from "../../feature/cart/cartSlice";
-import { PRODUCT_CATEGORIES } from "../../constants/productCategories";
+import { PRODUCT_CATEGORIES } from "../../component/seller/ProductCategory";
 
 const formatPrice = (value) =>
   value == null || !Number.isFinite(Number(value))
