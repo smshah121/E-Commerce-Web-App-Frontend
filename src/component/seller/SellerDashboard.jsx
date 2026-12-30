@@ -584,7 +584,7 @@ function WholesaleMarket({
   const handleViewProduct = (productId) => {
     console.log("Opening wholesale product:", productId);
 
-    navigate(`/wholesale-product/${productId}`);
+    navigate(`/wholesale/product/${productId}`);
   };
 
   return (
