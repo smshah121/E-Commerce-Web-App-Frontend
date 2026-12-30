@@ -796,17 +796,9 @@ function WholesaleMarket({
 
               return (
                 <article
-  key={product.id}
-  onClick={() => navigate(`/wholesale-product/${product.id}`)}
-  role="link"
-  tabIndex={0}
-  onKeyDown={(e) => {
-    if (e.key === "Enter") {
-      navigate(`/wholesale-product/${product.id}`);
-    }
-  }}
-  className="group flex min-w-0 cursor-pointer flex-col overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-neutral-400 hover:shadow-lg"
->
+                  key={product.id}
+                  className="group flex min-w-0 flex-col overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-sm transition-shadow hover:shadow-lg"
+                >
 
                   {/* Wholesale Product Image */}
                   <div className="grid aspect-[4/3] w-full place-items-center overflow-hidden border-b border-neutral-100 bg-neutral-50 p-4">
@@ -951,6 +943,23 @@ function WholesaleMarket({
                       </p>
 
                     )}
+                    {/* View Wholesale Product Button */}
+<div className="mt-auto pt-5">
+
+  <button
+    type="button"
+    onClick={() =>
+      navigate(`/wholesale-product/${product.id}`)
+    }
+    className="flex w-full items-center justify-center gap-2 rounded-xl bg-neutral-950 px-4 py-3 text-sm font-semibold text-white transition-all duration-300 hover:bg-neutral-800 active:scale-[0.98]"
+  >
+    <ShoppingBag size={16} />
+
+    View Product Details
+
+  </button>
+
+</div>
 
                   </div>
 
