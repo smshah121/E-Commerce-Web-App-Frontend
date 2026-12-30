@@ -1,5 +1,7 @@
 
 import React, { useState } from "react";
+import { Link } from "react-router-dom";
+import { ArrowRight } from "lucide-react";
 
 import {
   Boxes,
@@ -794,158 +796,172 @@ function WholesaleMarket({
                 product.name || "Untitled product";
 
               return (
-                <article
-                  key={product.id}
-                  className="group flex min-w-0 flex-col overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-sm transition-shadow hover:shadow-lg"
-                >
+               <Link
+  key={product.id}
+  to={`/wholesale-product/${product.id}`}
+  className="group flex min-w-0 cursor-pointer flex-col overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-neutral-400 hover:shadow-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-neutral-950"
+>
 
-                  {/* Wholesale Product Image */}
-                  <div className="grid aspect-[4/3] w-full place-items-center overflow-hidden border-b border-neutral-100 bg-neutral-50 p-4">
+  {/* Wholesale Product Image */}
+  <div className="grid aspect-[4/3] w-full place-items-center overflow-hidden border-b border-neutral-100 bg-neutral-50 p-4">
 
-                    <Photo
-                      src={product.images?.[0]?.image}
-                      alt={name}
-                    />
+    <Photo
+      src={product.images?.[0]?.image}
+      alt={name}
+    />
 
-                  </div>
+  </div>
 
-                  {/* Product Information */}
-                  <div className="flex flex-1 flex-col p-5">
+  {/* Product Information */}
+  <div className="flex flex-1 flex-col p-5">
 
-                    {/* Supplier Information */}
-                    <div className="mb-4 flex min-w-0 items-center gap-3">
+    {/* Supplier Information */}
+    <div className="mb-4 flex min-w-0 items-center gap-3">
 
-                      {/* Supplier Logo */}
-                      <div className="grid h-10 w-10 shrink-0 place-items-center overflow-hidden rounded-lg border border-neutral-200 bg-neutral-50 p-1">
+      {/* Supplier Logo */}
+      <div className="grid h-10 w-10 shrink-0 place-items-center overflow-hidden rounded-lg border border-neutral-200 bg-neutral-50 p-1">
 
-                        {application?.logo ? (
+        {application?.logo ? (
 
-                          <Photo
-                            src={application.logo}
-                            alt=""
-                          />
+          <Photo
+            src={application.logo}
+            alt=""
+          />
 
-                        ) : (
+        ) : (
 
-                          <Store
-                            size={18}
-                            className="text-neutral-500"
-                          />
+          <Store
+            size={18}
+            className="text-neutral-500"
+          />
 
-                        )}
+        )}
 
-                      </div>
+      </div>
 
-                      {/* Supplier Name & Business Type */}
-                      <div className="min-w-0">
+      {/* Supplier Name & Business Type */}
+      <div className="min-w-0">
 
-                        <p className="truncate text-sm font-semibold text-neutral-950">
-                          {application?.storeName || "Supplier"}
-                        </p>
+        <p className="truncate text-sm font-semibold text-neutral-950">
+          {application?.storeName || "Supplier"}
+        </p>
 
-                        <p className="text-xs capitalize text-neutral-500">
-                          {application?.businessType}
-                        </p>
+        <p className="text-xs capitalize text-neutral-500">
+          {application?.businessType}
+        </p>
 
-                      </div>
+      </div>
 
-                    </div>
+    </div>
 
-                    {/* Product Category */}
-                    <p className="mb-1 text-xs font-medium text-neutral-500">
-                      {category?.label || "Other"}
-                    </p>
+    {/* Product Category */}
+    <p className="mb-1 text-xs font-medium text-neutral-500">
+      {category?.label || "Other"}
+    </p>
 
-                    {/* Product Name */}
-                    <h3 className="min-h-[3rem] break-words text-lg font-bold leading-6 text-neutral-950">
-                      {name}
-                    </h3>
+    {/* Product Name */}
+    <h3 className="h-[3rem] line-clamp-2 break-words text-lg font-bold leading-6 text-neutral-950">
+      {name}
+    </h3>
 
-                    {/* Product Description */}
-                    <p className="mt-2 min-h-[2.5rem] line-clamp-2 text-sm leading-5 text-neutral-500">
-                      {product.description ||
-                        "No description provided."}
-                    </p>
+    {/* Product Description */}
+    <p className="mt-2 h-[2.5rem] line-clamp-2 text-sm leading-5 text-neutral-500">
+      {product.description ||
+        "No description provided."}
+    </p>
 
-                    {/* Wholesale Unit Price */}
-                    <div className="mt-5 rounded-xl bg-neutral-950 p-4 text-white">
+    {/* Wholesale Unit Price */}
+    <div className="mt-5 rounded-xl bg-neutral-950 p-4 text-white">
 
-                      <p className="text-xs font-medium text-neutral-400">
-                        Wholesale Price / Unit
-                      </p>
+      <p className="text-xs font-medium text-neutral-400">
+        Wholesale Price / Unit
+      </p>
 
-                      <p className="mt-1 break-words text-2xl font-bold tabular-nums">
-                        {price(product.wholesalePrice)}
-                      </p>
+      <p className="mt-1 break-words text-2xl font-bold tabular-nums">
+        {price(product.wholesalePrice)}
+      </p>
 
-                    </div>
+    </div>
 
-                    {/* MOQ & Available Stock */}
-                    <dl className="mt-4 grid grid-cols-2 gap-3 rounded-xl border border-neutral-200 bg-neutral-50 p-3">
+    {/* MOQ & Available Stock */}
+    <dl className="mt-4 grid grid-cols-2 gap-3 rounded-xl border border-neutral-200 bg-neutral-50 p-3">
 
-                      {/* Minimum Order Quantity */}
-                      <div className="min-w-0">
+      {/* Minimum Order Quantity */}
+      <div className="min-w-0">
 
-                        <dt className="text-xs text-neutral-500">
-                          MOQ
-                        </dt>
+        <dt className="text-xs text-neutral-500">
+          MOQ
+        </dt>
 
-                        <dd className="mt-1 break-words text-sm font-bold">
-                          {validMoq
-                            ? money.format(moq) + " units"
-                            : "Not set"}
-                        </dd>
+        <dd className="mt-1 break-words text-sm font-bold">
+          {validMoq
+            ? money.format(moq) + " units"
+            : "Not set"}
+        </dd>
 
-                      </div>
+      </div>
 
-                      {/* Stock */}
-                      <div className="min-w-0">
+      {/* Available Stock */}
+      <div className="min-w-0">
 
-                        <dt className="text-xs text-neutral-500">
-                          Available Stock
-                        </dt>
+        <dt className="text-xs text-neutral-500">
+          Available Stock
+        </dt>
 
-                        <dd className="mt-1 break-words text-sm font-bold">
-                          {stock === null
-                            ? "Not set"
-                            : money.format(stock)}
-                        </dd>
+        <dd className="mt-1 break-words text-sm font-bold">
+          {stock === null
+            ? "Not set"
+            : money.format(stock)}
+        </dd>
 
-                      </div>
+      </div>
 
-                    </dl>
+    </dl>
 
-                    {/* Wholesale Availability Status */}
-                    {stock === 0 ||
-                    (
-                      stock !== null &&
-                      validMoq &&
-                      stock < moq
-                    ) ? (
+    {/* Wholesale Availability Status */}
+    <div className="mt-auto pt-4">
 
-                      <p className="mt-4 border-t border-neutral-100 pt-3 text-xs font-medium text-amber-800">
-                        {stock === 0
-                          ? "Sold out"
-                          : "Available stock is below MOQ"}
-                      </p>
+      {stock === 0 ||
+      (
+        stock !== null &&
+        validMoq &&
+        stock < moq
+      ) ? (
 
-                    ) : stock === null || !validMoq ? (
+        <p className="border-t border-neutral-100 pt-3 text-xs font-medium text-amber-800">
+          {stock === 0
+            ? "Sold out"
+            : "Available stock is below MOQ"}
+        </p>
 
-                      <p className="mt-4 border-t border-neutral-100 pt-3 text-xs text-neutral-500">
-                        Bulk availability not confirmed
-                      </p>
+      ) : stock === null || !validMoq ? (
 
-                    ) : (
+        <p className="border-t border-neutral-100 pt-3 text-xs text-neutral-500">
+          Bulk availability not confirmed
+        </p>
 
-                      <p className="mt-4 border-t border-neutral-100 pt-3 text-xs font-semibold text-emerald-700">
-                        Available for bulk orders
-                      </p>
+      ) : (
 
-                    )}
+        <p className="border-t border-neutral-100 pt-3 text-xs font-semibold text-emerald-700">
+          Available for bulk orders
+        </p>
 
-                  </div>
+      )}
 
-                </article>
+      {/* View Product Details */}
+      <div className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl border border-neutral-950 bg-white px-4 py-3 text-sm font-semibold text-neutral-950 transition-all duration-300 group-hover:bg-neutral-950 group-hover:text-white">
+
+        View Product Details
+
+        <ArrowRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1" />
+
+      </div>
+
+    </div>
+
+  </div>
+
+</Link>
               );
             })}
 

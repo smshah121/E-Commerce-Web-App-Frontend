@@ -22,6 +22,7 @@ import OAuthSuccess from './pages/OAuthSuccess'
 import StorePage from './component/customer/StorePage'
 import 'react-toastify/dist/ReactToastify.css'
 import CategoryPage from './component/customer/CategoryPage';
+import WholesaleProductDetail from './component/seller/WholesaleProductDetail';
 function App() {
   
 
@@ -48,6 +49,10 @@ function App() {
      <Route
   path="/category/:categoryName"
   element={<CategoryPage />}
+/>
+<Route
+  path="/wholesale/product/:productId"
+  element={<WholesaleProductDetail/>}
 />
         <Route path="/oauth-success/*" element={<OAuthSuccess/>} />
         <Route
